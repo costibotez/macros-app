@@ -1,6 +1,6 @@
 import { eq, sql } from "drizzle-orm";
 import { Hono } from "hono";
-import { loginSchema, signupSchema } from "../../shared/api";
+import { type AuthConfigResponse, type CheckoutStatusResponse, loginSchema, signupSchema } from "../../shared/api";
 import { dateInTimeZone } from "../../shared/dates";
 import { type Database, schema } from "../db/client";
 import { DUMMY_PASSWORD_HASH, hashPassword, secretsEqual, verifyPassword } from "../lib/crypto";
@@ -10,6 +10,7 @@ import { recordGoalChange } from "../lib/goals";
 import { loadMe } from "../lib/me";
 import { endSession, startSession } from "../lib/session";
 import { validate } from "../lib/validate";
+import { type CheckoutSession, fetchPaidCheckout } from "../services/stripe";
 import type { AppEnv } from "../types";
 import { L } from "../../shared/i18n";
 import { requestLang } from "../lib/lang";
@@ -39,17 +40,42 @@ async function registerFailure(db: Database, key: string) {
     });
 }
 
+const purchaseUsed = () =>
+  new ApiError(409, "purchase_used", L("Esa compra ya se usó para crear una cuenta. Entrá con tu email y contraseña.", "That purchase was already used to create an account. Log in with your email and password."));
+
 export const authRoutes = new Hono<AppEnv>()
+  // Datos públicos para la pantalla de entrada.
+  .get("/config", (c) => c.json<AuthConfigResponse>({ buyUrl: c.env.STRIPE_SECRET_KEY && c.env.STRIPE_PAYMENT_LINK_URL ? c.env.STRIPE_PAYMENT_LINK_URL : null }))
+
+  // Al volver del pago: ¿la compra es válida y sigue sin usar?
+  .get("/checkout/:id", async (c) => {
+    const session = await fetchPaidCheckout(c.env, c.req.param("id"));
+    if (!session) return c.json<CheckoutStatusResponse>({ state: "invalid", email: null });
+    const [used] = await c.get("db").select({ id: schema.purchases.id }).from(schema.purchases).where(eq(schema.purchases.id, session.id)).limit(1);
+    return c.json<CheckoutStatusResponse>({ state: used ? "used" : "paid", email: used ? null : (session.customer_details?.email ?? null) });
+  })
+
   .post("/signup", validate("json", signupSchema), async (c) => {
     const body = c.req.valid("json");
     const db = c.get("db");
 
-    const expectedCode = c.env.SIGNUP_CODE;
-    if (!expectedCode) throw new ApiError(403, "signup_closed", L("Las altas de cuentas están cerradas.", "Sign-ups are closed."));
-    if (!(await secretsEqual(body.signupCode, expectedCode))) {
-      throw new ApiError(403, "bad_signup_code", L("El código de alta no es válido.", "The sign-up code is not valid."), {
-        signupCode: "Código incorrecto",
-      });
+    // Dos puertas de entrada: una compra confirmada en Stripe, o el código de alta del servidor.
+    let checkout: CheckoutSession | null = null;
+    if (body.checkoutSession != null) {
+      checkout = await fetchPaidCheckout(c.env, body.checkoutSession);
+      if (!checkout) {
+        throw new ApiError(403, "bad_purchase", L("No encontramos un pago válido para crear la cuenta.", "We couldn't find a valid payment to create the account."));
+      }
+      const [used] = await db.select({ id: schema.purchases.id }).from(schema.purchases).where(eq(schema.purchases.id, checkout.id)).limit(1);
+      if (used) throw purchaseUsed();
+    } else {
+      const expectedCode = c.env.SIGNUP_CODE;
+      if (!expectedCode) throw new ApiError(403, "signup_closed", L("Las altas de cuentas están cerradas.", "Sign-ups are closed."));
+      if (!(await secretsEqual(body.signupCode ?? "", expectedCode))) {
+        throw new ApiError(403, "bad_signup_code", L("El código de alta no es válido.", "The sign-up code is not valid."), {
+          signupCode: "Código incorrecto",
+        });
+      }
     }
 
     const email = body.email.toLowerCase();
@@ -71,7 +97,21 @@ export const authRoutes = new Hono<AppEnv>()
       updatedAt: now,
     }));
 
-    await db.batch([
+    // La compra va en el mismo lote: si otra alta ya la usó, falla todo y no queda una cuenta a medias.
+    const purchase = checkout
+      ? [
+          db.insert(schema.purchases).values({
+            id: checkout.id,
+            userId,
+            email: checkout.customer_details?.email?.toLowerCase() ?? null,
+            amountTotal: checkout.amount_total ?? null,
+            currency: checkout.currency ?? null,
+            createdAt: now,
+          }),
+        ]
+      : [];
+    try {
+      await db.batch([
       db.insert(schema.users).values({ id: userId, email, passwordHash, name: body.name, createdAt: now, updatedAt: now }),
       db.insert(schema.goalProfiles).values(profiles),
       db.insert(schema.userSettings).values({
@@ -83,7 +123,15 @@ export const authRoutes = new Hono<AppEnv>()
         updatedAt: now,
       }),
       recordGoalChange(db, userId, profiles[0], dateInTimeZone(timezone)),
-    ]);
+        ...purchase,
+      ]);
+    } catch (error) {
+      if (checkout) {
+        const [used] = await db.select({ id: schema.purchases.id }).from(schema.purchases).where(eq(schema.purchases.id, checkout.id)).limit(1);
+        if (used) throw purchaseUsed();
+      }
+      throw error;
+    }
 
     await startSession(c, db, userId);
     return c.json(await loadMe(c, userId), 201);

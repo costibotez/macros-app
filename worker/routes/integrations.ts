@@ -8,7 +8,7 @@ import { schema } from "../db/client";
 import { sha256Hex } from "../lib/crypto";
 import { ApiError, badRequest } from "../lib/errors";
 import { validate } from "../lib/validate";
-import { dailyUsage, freeMonthlyLimit, isUnlimitedEmail, labelAccess, monthlyUsage, recordUsage } from "../lib/ai-quota";
+import { dailyUsage, isPaidUser, isUnlimitedEmail, labelAccess, monthlyLimitFor, monthlyUsage, recordUsage } from "../lib/ai-quota";
 import { type LabelReader, readNutritionLabel } from "../services/label-ai";
 import { lookupBarcode, searchProducts } from "../services/open-food-facts";
 import { requestLang } from "../lib/lang";
@@ -27,12 +27,13 @@ export const labelRoutes = new Hono<AppEnv>().post("/scan", validate("json", lab
     // Clave del usuario: sin cupo, y no se guarda ni se registra.
     reader = { provider, apiKey, ownKey: true, model: provider === "openai" ? c.env.OPENAI_MODEL : c.env.ANTHROPIC_MODEL };
   } else {
-    const [[user], monthUsed, dayUsed] = await Promise.all([
+    const [[user], paid, monthUsed, dayUsed] = await Promise.all([
       db.select({ email: schema.users.email }).from(schema.users).where(eq(schema.users.id, userId)).limit(1),
+      isPaidUser(db, userId),
       monthlyUsage(db, userId),
       dailyUsage(db, userId),
     ]);
-    const freeLimit = freeMonthlyLimit(c.env.AI_MONTHLY_FREE);
+    const freeLimit = monthlyLimitFor(c.env, paid);
     const dailyLimit = Number(c.env.AI_DAILY_LIMIT) || 40;
     const access = labelAccess({
       ownKey: false,
@@ -49,6 +50,9 @@ export const labelRoutes = new Hono<AppEnv>().post("/scan", validate("json", lab
       }
       if (access.reason === "daily_limit") {
         throw new ApiError(429, "label_daily_limit", L(`Llegaste al límite de ${dailyLimit} lecturas por día. Cargalo a mano.`, `You reached the limit of ${dailyLimit} reads per day. Enter it manually.`));
+      }
+      if (freeLimit === 0) {
+        throw new ApiError(429, "label_not_included", L("Tu cuenta no incluye lecturas con IA. Cargá tu propia API key en Ajustes, o cargalo a mano.", "Your account doesn't include AI reads. Add your own API key in Settings, or enter it manually."));
       }
       throw new ApiError(
         429,

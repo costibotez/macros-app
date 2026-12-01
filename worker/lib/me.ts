@@ -5,7 +5,7 @@ import { dateInTimeZone } from "../../shared/dates";
 import { schema } from "../db/client";
 import type { SettingsRow } from "../db/schema";
 import type { AppEnv } from "../types";
-import { freeMonthlyLimit, isUnlimitedEmail, monthlyUsage } from "./ai-quota";
+import { isPaidUser, isUnlimitedEmail, monthlyLimitFor, monthlyUsage } from "./ai-quota";
 import { ApiError } from "./errors";
 import { toGoalProfile, toSettings, toUser } from "./mappers";
 import { L } from "../../shared/i18n";
@@ -29,8 +29,9 @@ export async function userToday(c: Context<AppEnv>) {
 
 export async function loadMe(c: Context<AppEnv>, userId = c.get("userId")): Promise<MeResponse> {
   const db = c.get("db");
-  const [[user], settings, profiles] = await Promise.all([
+  const [[user], paid, settings, profiles] = await Promise.all([
     db.select().from(schema.users).where(eq(schema.users.id, userId)).limit(1),
+    isPaidUser(db, userId),
     loadSettings(c, userId),
     db
       .select()
@@ -40,13 +41,13 @@ export async function loadMe(c: Context<AppEnv>, userId = c.get("userId")): Prom
   ]);
   if (!user) throw new ApiError(401, "unauthenticated", L("La cuenta no existe", "The account doesn't exist"));
   return {
-    user: toUser(user),
+    user: toUser(user, paid),
     settings: toSettings(settings),
     goalProfiles: profiles.map(toGoalProfile),
     pushPublicKey: c.env.VAPID_PUBLIC_KEY && c.env.VAPID_PRIVATE_KEY ? c.env.VAPID_PUBLIC_KEY : null,
     labelScanEnabled: Boolean(c.env.ANTHROPIC_API_KEY),
     labelFree: {
-      limit: isUnlimitedEmail(c.env.AI_UNLIMITED_EMAILS, user.email) ? null : freeMonthlyLimit(c.env.AI_MONTHLY_FREE),
+      limit: isUnlimitedEmail(c.env.AI_UNLIMITED_EMAILS, user.email) ? null : monthlyLimitFor(c.env, paid),
       used: await monthlyUsage(db, userId),
     },
   };

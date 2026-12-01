@@ -1,15 +1,46 @@
-import { useQueryClient } from "@tanstack/react-query";
-import { type FormEvent, useState } from "react";
-import type { MeResponse } from "../../shared/api";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { type FormEvent, useEffect, useState } from "react";
+import type { AuthConfigResponse, CheckoutStatusResponse, MeResponse } from "../../shared/api";
 import { Button, Field, Segmented } from "../components/ui";
 import { ApiError, api, errorMessage } from "../lib/api";
 import { setLang, tr, useLang } from "../lib/i18n";
 import { keys } from "../lib/queries";
 
+// Al volver del pago, Stripe manda a /?checkout=cs_…  Se guarda en el dispositivo
+// por si la persona cierra la pestaña antes de crear la cuenta.
+const CHECKOUT_KEY = "macros.checkout";
+
+function takeCheckoutId(): string | null {
+  let id: string | null = null;
+  try {
+    const url = new URL(window.location.href);
+    id = url.searchParams.get("checkout");
+    if (id) {
+      localStorage.setItem(CHECKOUT_KEY, id);
+      url.searchParams.delete("checkout");
+      window.history.replaceState(null, "", url.pathname + url.search + url.hash);
+    } else {
+      id = localStorage.getItem(CHECKOUT_KEY);
+    }
+  } catch {
+    // Sin almacenamiento local: se usa solo lo que venga en la URL.
+  }
+  return id;
+}
+
+function forgetCheckoutId() {
+  try {
+    localStorage.removeItem(CHECKOUT_KEY);
+  } catch {
+    // nada que borrar
+  }
+}
+
 export function AuthScreen() {
   const qc = useQueryClient();
   const lang = useLang();
-  const [mode, setMode] = useState<"login" | "signup">("login");
+  const [checkoutId, setCheckoutId] = useState<string | null>(takeCheckoutId);
+  const [mode, setMode] = useState<"login" | "signup">(checkoutId ? "signup" : "login");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [signupCode, setSignupCode] = useState("");
@@ -17,6 +48,35 @@ export function AuthScreen() {
   const [error, setError] = useState<string | null>(null);
   const [fields, setFields] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
+
+  const config = useQuery({
+    queryKey: ["auth-config"],
+    queryFn: ({ signal }) => api.get<AuthConfigResponse>("/auth/config", signal),
+    staleTime: Infinity,
+    retry: false,
+  });
+  const checkout = useQuery({
+    queryKey: ["auth-checkout", checkoutId],
+    queryFn: ({ signal }) => api.get<CheckoutStatusResponse>(`/auth/checkout/${encodeURIComponent(checkoutId ?? "")}`, signal),
+    enabled: checkoutId != null,
+    staleTime: Infinity,
+    retry: 1,
+  });
+  const paid = checkout.data?.state === "paid";
+  const paidEmail = paid ? checkout.data?.email : null;
+
+  useEffect(() => {
+    if (paidEmail) setEmail((current) => current || paidEmail);
+  }, [paidEmail]);
+
+  // Una compra ya usada o inválida no sirve para crear cuenta: se descarta.
+  const checkoutState = checkout.data?.state;
+  useEffect(() => {
+    if (checkoutState === "used" || checkoutState === "invalid") {
+      forgetCheckoutId();
+      if (checkoutState === "used") setMode("login");
+    }
+  }, [checkoutState]);
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -30,11 +90,17 @@ export function AuthScreen() {
           : await api.post<MeResponse>("/auth/signup", {
               email,
               password,
-              signupCode,
+              ...(paid && checkoutId ? { checkoutSession: checkoutId } : { signupCode }),
               name: name || null,
               timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
             });
-      qc.clear();
+      if (mode === "signup") {
+        forgetCheckoutId();
+        setCheckoutId(null);
+      }
+      // Se descarta lo que hubiera en caché de otra sesión, pero no la consulta "me":
+      // la app la está observando, y al cargarle los datos pasa sola a la pantalla principal.
+      qc.removeQueries({ predicate: (q) => q.queryKey[0] !== keys.me[0] });
       qc.setQueryData(keys.me, me);
     } catch (err) {
       setError(errorMessage(err));
@@ -43,6 +109,8 @@ export function AuthScreen() {
       setBusy(false);
     }
   }
+
+  const buyUrl = config.data?.buyUrl ?? null;
 
   return (
     <div className="stagger relative mx-auto flex min-h-dvh max-w-sm flex-col justify-center px-5 py-10">
@@ -60,6 +128,29 @@ export function AuthScreen() {
         <p className="mt-1.5 text-lg text-ink-2">{tr("Comidas, macros y peso.", "Meals, macros and weight.")}</p>
       </div>
 
+      {checkoutId && checkout.isPending && (
+        <p role="status" className="mb-4 rounded-2xl bg-raised px-4 py-3 text-sm text-ink-2">
+          {tr("Confirmando tu pago…", "Confirming your payment…")}
+        </p>
+      )}
+      {paid && (
+        <p role="status" className="mb-4 rounded-2xl bg-accent-soft px-4 py-3 text-sm font-semibold text-accent-text">
+          {tr("Pago confirmado. Creá tu cuenta para empezar.", "Payment confirmed. Create your account to get started.")}
+        </p>
+      )}
+      {checkoutState === "used" && (
+        <p role="status" className="mb-4 rounded-2xl bg-raised px-4 py-3 text-sm text-ink-2">
+          {tr("Esa compra ya tiene una cuenta. Entrá con tu email y contraseña.", "That purchase already has an account. Log in with your email and password.")}
+        </p>
+      )}
+      {(checkoutState === "invalid" || checkout.isError) && (
+        <p role="alert" className="mb-4 rounded-2xl bg-raised px-4 py-3 text-sm text-critical">
+          {checkout.isError
+            ? tr("No pudimos confirmar tu pago. Recargá la página para reintentar.", "We couldn't confirm your payment. Reload the page to try again.")
+            : tr("No encontramos un pago válido. Si ya pagaste, escribinos.", "We couldn't find a valid payment. If you already paid, get in touch.")}
+        </p>
+      )}
+
       <Segmented
         label={tr("Modo", "Mode")}
         value={mode}
@@ -74,6 +165,16 @@ export function AuthScreen() {
       />
 
       <form onSubmit={submit} className="mt-6 space-y-4">
+        {mode === "signup" && !paid && buyUrl && (
+          <div className="space-y-2 rounded-2xl bg-raised p-4">
+            <p className="text-sm text-ink-2">
+              {tr("Para crear una cuenta hace falta un pago único. Después de pagar volvés acá y elegís tu contraseña.", "Creating an account takes a one-time payment. After paying you come back here and choose your password.")}
+            </p>
+            <a href={buyUrl} className="press inline-flex min-h-13 w-full items-center justify-center rounded-2xl bg-primary px-5 text-base font-semibold text-on-primary">
+              {tr("Comprar acceso", "Buy access")}
+            </a>
+          </div>
+        )}
         <Field
           label="Email"
           type="email"
@@ -98,15 +199,17 @@ export function AuthScreen() {
         {mode === "signup" && (
           <>
             <Field label={tr("Nombre (opcional)", "Name (optional)")} autoComplete="given-name" value={name} onChange={(e) => setName(e.target.value)} />
-            <Field
-              label={tr("Código de alta", "Signup code")}
-              autoComplete="off"
-              required
-              value={signupCode}
-              onChange={(e) => setSignupCode(e.target.value)}
-              hint={tr("Es el SIGNUP_CODE que configuraste en el servidor.", "The SIGNUP_CODE you set on the server.")}
-              error={fields.signupCode}
-            />
+            {!paid && (
+              <Field
+                label={buyUrl ? tr("Código de alta (si te dieron uno)", "Signup code (if you were given one)") : tr("Código de alta", "Signup code")}
+                autoComplete="off"
+                required
+                value={signupCode}
+                onChange={(e) => setSignupCode(e.target.value)}
+                hint={buyUrl ? undefined : tr("Es el SIGNUP_CODE que configuraste en el servidor.", "The SIGNUP_CODE you set on the server.")}
+                error={fields.signupCode}
+              />
+            )}
           </>
         )}
         {error && (

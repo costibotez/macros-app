@@ -26,6 +26,23 @@ export const users = sqliteTable("users", {
   ...timestamps,
 });
 
+/** Compras únicas (Stripe). Cada sesión de Checkout sirve para crear una sola cuenta. */
+export const purchases = sqliteTable(
+  "purchases",
+  {
+    /** Id de la sesión de Checkout de Stripe. */
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    email: text("email"),
+    amountTotal: integer("amount_total"),
+    currency: text("currency"),
+    createdAt: integer("created_at").notNull(),
+  },
+  (t) => [index("purchases_user_idx").on(t.userId)],
+);
+
 export const sessions = sqliteTable(
   "sessions",
   {

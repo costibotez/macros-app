@@ -22,7 +22,7 @@ import type {
   WeightRow,
 } from "../db/schema";
 
-export const toUser = (u: UserRow): UserDTO => ({ id: u.id, email: u.email, name: u.name });
+export const toUser = (u: UserRow, paid: boolean): UserDTO => ({ id: u.id, email: u.email, name: u.name, paid });
 
 export const toSettings = (s: SettingsRow): SettingsDTO => ({
   timezone: s.timezone,

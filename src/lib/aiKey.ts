@@ -54,8 +54,9 @@ export function useOwnAiKey(): OwnAiKey | null {
   return useSyncExternalStore(subscribe, getOwnAiKey, () => null);
 }
 
-/** La lectura de etiquetas anda si el servidor tiene key o si el usuario cargó la suya. */
+/** La lectura de etiquetas anda si la cuenta tiene lecturas incluidas o si el usuario cargó su key. */
 export function useLabelScanAvailable(): boolean {
-  const { labelScanEnabled } = useSession();
-  return useOwnAiKey() != null || labelScanEnabled;
+  const { labelScanEnabled, labelFree } = useSession();
+  const included = labelScanEnabled && (labelFree.limit == null || labelFree.limit > 0);
+  return useOwnAiKey() != null || included;
 }

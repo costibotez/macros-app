@@ -38,13 +38,32 @@ export const barcodeSchema = z
 // Auth y ajustes
 // ---------------------------------------------------------------------------
 
-export const signupSchema = z.object({
-  email: z.email().max(254),
-  password: z.string().min(8, "La contraseña debe tener al menos 8 caracteres").max(200),
-  signupCode: z.string().min(1).max(200),
-  name: optionalText(60),
-  timezone: z.string().refine(isValidTimeZone, "Zona horaria inválida").optional(),
-});
+export const signupSchema = z
+  .object({
+    email: z.email().max(254),
+    password: z.string().min(8, "La contraseña debe tener al menos 8 caracteres").max(200),
+    // Se entra con el código de alta del servidor o con una compra confirmada.
+    signupCode: z.string().min(1).max(200).optional(),
+    checkoutSession: z.string().min(1).max(250).optional(),
+    name: optionalText(60),
+    timezone: z.string().refine(isValidTimeZone, "Zona horaria inválida").optional(),
+  })
+  .refine((v) => v.signupCode != null || v.checkoutSession != null, {
+    message: "Falta el código de alta",
+    path: ["signupCode"],
+  });
+
+/** Datos públicos para la pantalla de entrada. */
+export interface AuthConfigResponse {
+  /** Link de pago (compra única), o null si este servidor no vende cuentas. */
+  buyUrl: string | null;
+}
+
+/** Estado de una compra al volver del pago. */
+export interface CheckoutStatusResponse {
+  state: "paid" | "used" | "invalid";
+  email: string | null;
+}
 
 export const loginSchema = z.object({
   email: z.email().max(254),
@@ -241,6 +260,8 @@ export interface ApiErrorBody {
 }
 
 export interface UserDTO {
+  /** La cuenta se creó con una compra (tiene lecturas con IA incluidas). */
+  paid: boolean;
   id: string;
   email: string;
   name: string | null;

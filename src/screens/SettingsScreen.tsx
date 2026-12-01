@@ -242,6 +242,8 @@ function AiKeySettings() {
     ? tr("Este servidor no incluye lecturas: hace falta tu propia API key.", "This server includes no reads: you need your own API key.")
     : labelFree.limit == null
       ? tr("Lecturas incluidas sin tope mensual en tu cuenta.", "Included reads with no monthly cap on your account.")
+      : labelFree.limit === 0
+        ? tr("Tu cuenta no incluye lecturas con IA: hace falta tu propia API key.", "Your account doesn't include AI reads: you need your own API key.")
       : tr(
           `Usaste ${Math.min(labelFree.used, labelFree.limit)} de ${labelFree.limit} lecturas incluidas este mes.`,
           `You used ${Math.min(labelFree.used, labelFree.limit)} of ${labelFree.limit} included reads this month.`,

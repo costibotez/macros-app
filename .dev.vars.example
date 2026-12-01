@@ -10,3 +10,6 @@ ANTHROPIC_API_KEY=
 VAPID_PUBLIC_KEY=
 VAPID_PRIVATE_KEY=
 VAPID_SUBJECT=https://localhost
+
+# Clave secreta de Stripe para confirmar compras (opcional; usá una de prueba en local).
+STRIPE_SECRET_KEY=

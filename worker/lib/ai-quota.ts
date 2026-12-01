@@ -12,6 +12,23 @@ export function freeMonthlyLimit(raw: string | undefined): number {
   return raw != null && raw.trim() !== "" && Number.isFinite(n) && n >= 0 ? Math.floor(n) : DEFAULT_FREE_PER_MONTH;
 }
 
+/** Lecturas por mes para cuentas sin compra (var AI_MONTHLY_FREE_UNPAID; por defecto 0). */
+export function unpaidMonthlyLimit(raw: string | undefined): number {
+  const n = Number(raw);
+  return raw != null && raw.trim() !== "" && Number.isFinite(n) && n >= 0 ? Math.floor(n) : 0;
+}
+
+/** Tope mensual que le toca a una cuenta según haya comprado o no. */
+export function monthlyLimitFor(env: Pick<Env, "AI_MONTHLY_FREE" | "AI_MONTHLY_FREE_UNPAID">, paid: boolean): number {
+  return paid ? freeMonthlyLimit(env.AI_MONTHLY_FREE) : unpaidMonthlyLimit(env.AI_MONTHLY_FREE_UNPAID);
+}
+
+/** true si la cuenta se creó con una compra. */
+export async function isPaidUser(db: Database, userId: string): Promise<boolean> {
+  const [row] = await db.select({ id: schema.purchases.id }).from(schema.purchases).where(eq(schema.purchases.userId, userId)).limit(1);
+  return row != null;
+}
+
 /** Emails sin tope mensual (var AI_UNLIMITED_EMAILS, separados por coma). */
 export function isUnlimitedEmail(raw: string | undefined, email: string): boolean {
   if (!raw) return false;

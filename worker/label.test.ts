@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { labelScanSchema } from "../shared/api";
 import { LabelExtractionSchema } from "../shared/label";
-import { freeMonthlyLimit, isUnlimitedEmail, labelAccess } from "./lib/ai-quota";
+import { freeMonthlyLimit, isUnlimitedEmail, labelAccess, monthlyLimitFor } from "./lib/ai-quota";
 import { labelJsonSchema, openAiOutput, openAiRequestBody } from "./services/label-ai";
 
 const base = { ownKey: false, serverKey: true, unlimited: false, monthUsed: 0, dayUsed: 0, freeLimit: 15, dailyLimit: 40 };
@@ -31,6 +31,12 @@ describe("cupo de lecturas con IA", () => {
     expect(freeMonthlyLimit("abc")).toBe(15);
     expect(freeMonthlyLimit("30")).toBe(30);
     expect(freeMonthlyLimit("0")).toBe(0);
+  });
+
+  it("las cuentas sin compra no tienen lecturas incluidas, salvo que se configure", () => {
+    expect(monthlyLimitFor({ AI_MONTHLY_FREE: "15", AI_MONTHLY_FREE_UNPAID: "0" }, true)).toBe(15);
+    expect(monthlyLimitFor({ AI_MONTHLY_FREE: "15", AI_MONTHLY_FREE_UNPAID: "0" }, false)).toBe(0);
+    expect(labelAccess({ ...base, freeLimit: 0 })).toEqual({ via: "denied", reason: "free_limit" });
   });
 
   it("reconoce emails sin tope sin importar mayúsculas ni espacios", () => {

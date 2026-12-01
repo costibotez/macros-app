@@ -28,12 +28,18 @@
   },
 
   // Variables públicas (no secretas). Los secretos van con `wrangler secret put`:
-  // ANTHROPIC_API_KEY, SIGNUP_CODE, VAPID_PRIVATE_KEY.
+  // ANTHROPIC_API_KEY, SIGNUP_CODE, VAPID_PRIVATE_KEY, STRIPE_SECRET_KEY.
   "vars": {
     "ANTHROPIC_MODEL": "claude-sonnet-5-5",
     // Lecturas de etiqueta incluidas por usuario y por mes con la API key del servidor.
     // Con API key propia (Claude u OpenAI, cargada en Ajustes) no hay tope.
     "AI_MONTHLY_FREE": "15",
+    // Lecturas por mes para cuentas creadas sin compra (con el código de alta).
+    "AI_MONTHLY_FREE_UNPAID": "0",
+    // Compra única con Stripe (opcional). URL del Payment Link y su id (plink_...).
+    // La clave secreta va como secreto: `wrangler secret put STRIPE_SECRET_KEY`.
+    "STRIPE_PAYMENT_LINK_URL": "",
+    "STRIPE_PAYMENT_LINK_ID": "",
     // Emails sin tope mensual, separados por coma (p. ej. el tuyo).
     "AI_UNLIMITED_EMAILS": "",
     // Tope diario de seguridad para quien usa la key del servidor.
