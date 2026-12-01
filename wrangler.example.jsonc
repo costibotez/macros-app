@@ -1,0 +1,45 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "macros-app",
+  "main": "worker/index.ts",
+  "compatibility_date": "2026-11-26",
+  "compatibility_flags": ["nodejs_compat"],
+
+  // La SPA (build de Vite) se sirve como assets estáticos; /api/* siempre pasa por el Worker.
+  "assets": {
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"]
+  },
+
+  // Base de datos (sincroniza entre dispositivos). El database_id se completa al crear
+  // la base remota con `npx wrangler d1 create macros-db` (ver README).
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "macros-db",
+      "database_id": "00000000-0000-0000-0000-000000000000",
+      "migrations_dir": "migrations"
+    }
+  ],
+
+  // Recordatorio diario de pesaje: revisa cada 15 minutos a quién le toca.
+  "triggers": {
+    "crons": ["*/15 * * * *"]
+  },
+
+  // Variables públicas (no secretas). Los secretos van con `wrangler secret put`:
+  // ANTHROPIC_API_KEY, SIGNUP_CODE, VAPID_PRIVATE_KEY.
+  "vars": {
+    "ANTHROPIC_MODEL": "claude-sonnet-5-5",
+    "AI_DAILY_LIMIT": "40",
+    "VAPID_PUBLIC_KEY": "",
+    "VAPID_SUBJECT": "https://localhost",
+    "OFF_USER_AGENT": "MacrosApp/0.1 (personal nutrition tracker)"
+  },
+
+  "observability": {
+    "enabled": true,
+    "logs": { "enabled": true, "head_sampling_rate": 1 },
+    "traces": { "enabled": true, "head_sampling_rate": 0.05 }
+  }
+}

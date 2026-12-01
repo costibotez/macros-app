@@ -1,0 +1,191 @@
+import { useQueryClient } from "@tanstack/react-query";
+import { ChartPie, Plus, Scale, Settings, UtensilsCrossed } from "lucide-react";
+import { Fragment, type ReactNode, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
+import { flushSync } from "react-dom";
+import { type AroundNavHandler, Link, Redirect, Route, Router, Switch, useLocation } from "wouter";
+import { isValidTimeZone } from "../shared/dates";
+import { isLang } from "../shared/i18n";
+import { ToastProvider } from "./components/Toast";
+import { Button, Spinner } from "./components/ui";
+import { errorMessage, isUnauthorized } from "./lib/api";
+import { loadGenericFoods, namesVersion, subscribeNames } from "./lib/dataNames";
+import { haptic } from "./lib/haptics";
+import { runPrimaryAction } from "./lib/primaryAction";
+import { getLang, setLang, tr, useLang } from "./lib/i18n";
+import { keys, useMeQuery, useUpdateSettings } from "./lib/queries";
+import { SessionProvider, useSession } from "./lib/session";
+import { AuthScreen } from "./screens/AuthScreen";
+import { MealsScreen } from "./screens/MealsScreen";
+import { SettingsScreen } from "./screens/SettingsScreen";
+import { SummaryScreen } from "./screens/SummaryScreen";
+import { WeightScreen } from "./screens/WeightScreen";
+
+export function App() {
+  const me = useMeQuery();
+  const qc = useQueryClient();
+  const lang = useLang();
+  // Nombres conocidos (alimentos de la base, objetivos iniciales) en el idioma elegido.
+  const names = useSyncExternalStore(subscribeNames, namesVersion);
+  useEffect(() => {
+    void loadGenericFoods().catch(() => {});
+  }, []);
+  // El idioma de la cuenta manda (si se cambió en otro dispositivo), pero solo
+  // el recién traído del servidor: la copia guardada puede ser anterior al cambio.
+  const accountLang = me.isFetchedAfterMount ? me.data?.settings.language : undefined;
+  useLayoutEffect(() => {
+    if (isLang(accountLang) && accountLang !== getLang()) setLang(accountLang);
+  }, [accountLang]);
+
+  if (me.isError && isUnauthorized(me.error)) return <AuthScreen />;
+  if (!me.data) {
+    if (me.isError)
+      return (
+        <div className="grid min-h-dvh place-items-center p-6 text-center">
+          <div>
+            <p className="mb-4 text-ink-2">{errorMessage(me.error)}</p>
+            <Button onClick={() => qc.invalidateQueries({ queryKey: keys.me })}>{tr("Reintentar", "Retry")}</Button>
+          </div>
+        </div>
+      );
+    return (
+      <div className="grid min-h-dvh place-items-center">
+        <Spinner />
+      </div>
+    );
+  }
+
+  // Al cambiar de idioma se vuelve a montar todo, así ningún texto queda viejo.
+  return (
+    <Fragment key={`${lang}-${names}`}>
+      <SessionProvider me={me.data}>
+        <ToastProvider>
+          <Router aroundNav={aroundNav}>
+            <TimezoneSync />
+            <div className="mx-auto min-h-dvh max-w-lg">
+              <main className="pb-[calc(var(--dock-gap)+var(--dock-h)+2rem)]">
+                <Switch>
+                  <Route path="/" component={MealsScreen} />
+                  <Route path="/resumen" component={SummaryScreen} />
+                  <Route path="/peso" component={WeightScreen} />
+                  <Route path="/ajustes" component={SettingsScreen} />
+                  <Route>
+                    <Redirect to="/" />
+                  </Route>
+                </Switch>
+              </main>
+              <Dock />
+            </div>
+          </Router>
+        </ToastProvider>
+      </SessionProvider>
+    </Fragment>
+  );
+}
+
+const TAB_ORDER = ["/", "/resumen", "/peso", "/ajustes"];
+const tabIndex = (path: string) => {
+  const clean = path.split("?")[0];
+  const i = TAB_ORDER.findIndex((t) => (t === "/" ? clean === "/" : clean.startsWith(t)));
+  return i < 0 ? 0 : i;
+};
+
+/**
+ * Cambio de sección con la View Transitions API: el contenido se desliza hacia
+ * el lado de la pestaña y la tarjeta del día se transforma en el anillo del
+ * resumen. Donde no existe la API, navega como siempre.
+ */
+const aroundNav: AroundNavHandler = (navigate, to, options) => {
+  const from = tabIndex(window.location.pathname);
+  const next = tabIndex(String(to));
+  const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (!document.startViewTransition || reduced || from === next) {
+    navigate(to, options);
+    return;
+  }
+  document.documentElement.style.setProperty("--nav-dir", next > from ? "1" : "-1");
+  document.startViewTransition(() => {
+    flushSync(() => navigate(to, options));
+    window.scrollTo(0, 0);
+  });
+};
+
+/** Si el teléfono cambia de zona horaria (viaje), se actualiza sola. */
+function TimezoneSync() {
+  const { settings } = useSession();
+  const update = useUpdateSettings();
+  const done = useRef(false);
+  useEffect(() => {
+    if (done.current) return;
+    const device = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    if (device && device !== settings.timezone && isValidTimeZone(device)) {
+      done.current = true;
+      update.mutate({ timezone: device });
+    }
+  }, [settings.timezone, update]);
+  return null;
+}
+
+const TABS: { href: string; label: () => string; icon: ReactNode }[] = [
+  { href: "/", label: () => tr("Comidas", "Meals"), icon: <UtensilsCrossed size={22} strokeWidth={2.2} /> },
+  { href: "/resumen", label: () => tr("Resumen", "Summary"), icon: <ChartPie size={22} strokeWidth={2.2} /> },
+  { href: "/peso", label: () => tr("Peso", "Weight"), icon: <Scale size={22} strokeWidth={2.2} /> },
+  { href: "/ajustes", label: () => tr("Ajustes", "Settings"), icon: <Settings size={22} strokeWidth={2.2} /> },
+];
+
+/**
+ * Barra flotante: las cuatro secciones en una cápsula de vidrio, con un indicador
+ * que se desliza con resorte, y al lado el botón principal (+), al alcance del pulgar.
+ */
+function Dock() {
+  const [location, navigate] = useLocation();
+  const active = tabIndex(location);
+  const [burst, setBurst] = useState(false);
+  return (
+    <>
+      <div className="dock-fade" aria-hidden />
+      <div className="vt-dock fixed inset-x-0 z-30 mx-auto flex max-w-lg items-center gap-2.5 px-3" style={{ bottom: "var(--dock-gap)" }}>
+        <nav aria-label={tr("Secciones", "Sections")} className="glass relative min-w-0 flex-1 rounded-full p-1">
+          <span
+            aria-hidden
+            className="tab-thumb absolute inset-y-1 left-1 rounded-full bg-accent-soft"
+            style={{ width: "calc((100% - 0.5rem) / 4)", translate: `${active * 100}% 0` }}
+          />
+          <ul className="relative grid grid-cols-4">
+            {TABS.map((tab, i) => {
+              const on = i === active;
+              return (
+                <li key={tab.href}>
+                  <Link
+                    href={tab.href}
+                    aria-current={on ? "page" : undefined}
+                    onClick={() => !on && haptic()}
+                    className={`press-deep flex h-14 flex-col items-center justify-center gap-0.5 rounded-full text-[10.5px] font-semibold tracking-wide transition-colors duration-300 ${
+                      on ? "text-accent-text" : "text-ink-2"
+                    }`}
+                  >
+                    <span className={`transition-transform duration-500 ease-bouncy ${on ? "-translate-y-px scale-110" : ""}`}>{tab.icon}</span>
+                    {tab.label()}
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        </nav>
+        <button
+          type="button"
+          aria-label={location.startsWith("/peso") ? tr("Registrar peso", "Log weight") : tr("Agregar comida", "Add food")}
+          data-burst={burst ? "1" : undefined}
+          onAnimationEnd={() => setBurst(false)}
+          onClick={() => {
+            haptic();
+            setBurst(true);
+            if (!runPrimaryAction()) navigate("/?agregar=1");
+          }}
+          className="fab press-deep relative grid size-16 shrink-0 place-items-center rounded-full"
+        >
+          <Plus size={30} strokeWidth={2.6} />
+        </button>
+      </div>
+    </>
+  );
+}

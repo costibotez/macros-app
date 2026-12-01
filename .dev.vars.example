@@ -1,0 +1,12 @@
+# Copiá este archivo a .dev.vars para desarrollo local (no se sube a git).
+
+# Código que pide el formulario de alta. Sin código no se pueden crear cuentas.
+SIGNUP_CODE=elegí-un-código-largo
+
+# API key de Anthropic para leer etiquetas con IA (opcional en local).
+ANTHROPIC_API_KEY=
+
+# Claves VAPID para el recordatorio de pesaje (generalas con `npm run vapid`).
+VAPID_PUBLIC_KEY=
+VAPID_PRIVATE_KEY=
+VAPID_SUBJECT=https://localhost

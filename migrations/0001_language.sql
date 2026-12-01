@@ -1,0 +1,1 @@
+ALTER TABLE `user_settings` ADD `language` text DEFAULT 'es' NOT NULL;

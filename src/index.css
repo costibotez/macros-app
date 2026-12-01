@@ -1,0 +1,901 @@
+@import "tailwindcss";
+
+/*
+ * Sistema visual.
+ *
+ * Color: fondo casi negro (o hueso en claro) con un acento lima que significa
+ * "acción / hecho". Los colores de macros (proteína / grasa / carbos, en ese
+ * orden fijo) van siempre como marca con su letra al lado; los de estado, con
+ * ícono y texto. El modo oscuro tiene sus propios valores.
+ *
+ * Contraste: el texto (ink, ink-2, muted, accent-text, critical) da 4,5:1 o más
+ * sobre bg, surface, raised y sheet en los dos temas; las marcas de macros y
+ * control-line (borde de controles sin marcar), 3:1 o más.
+ *
+ * Movimiento: todo nativo del navegador. Resortes con linear(), transiciones de
+ * vista entre secciones, animaciones atadas al scroll y @starting-style para las
+ * entradas. Sin librerías.
+ */
+:root {
+  color-scheme: light;
+  --bg: #f1f2ec;
+  --surface: #ffffff;
+  --raised: #eceee6;
+  --sheet: #fbfbf8;
+  --ink: #0c0e0b;
+  --ink-2: #555a50;
+  --muted: #686c62;
+  --grid: #e3e5dc;
+  --baseline: #c5c8bd;
+  --control-line: #86897e;
+  --border: rgb(12 14 11 / 0.08);
+  --on-ink: #fbfbf8;
+
+  /* Acento: relleno decorativo, texto con contraste y botón principal. */
+  --accent: #bdf024;
+  --accent-text: #3f6a00;
+  --accent-soft: rgb(150 205 20 / 0.2);
+  --on-accent: #0f1503;
+  --primary: #0c0e0b;
+  --on-primary: #d3ff52;
+  --primary-glow: rgb(12 14 11 / 0.28);
+
+  --kcal-a: #0c0e0b;
+  --kcal-b: #2f3a22;
+  --kcal-track: color-mix(in oklab, var(--accent) 42%, var(--surface));
+  --ring-glow: rgb(12 14 11 / 0.1);
+
+  --protein: #2a78d6;
+  --fat: #e15f2a;
+  --carbs: #009b67;
+  --good: #0ca30c;
+  --good-text: #006300;
+  --warning: #fab219;
+  --serious: #ec835a;
+  --critical: #c73133;
+  --on-critical: #ffffff;
+  --scrim: rgb(12 14 11 / 0.38);
+
+  --glass: rgb(255 255 255 / 0.72);
+  --glass-edge: rgb(255 255 255 / 0.9);
+  --glass-line: rgb(12 14 11 / 0.07);
+  --shadow-card: 0 1px 1px rgb(12 14 11 / 0.03), 0 10px 28px -16px rgb(12 14 11 / 0.14);
+  --shadow-float: 0 1px 2px rgb(12 14 11 / 0.06), 0 14px 36px -10px rgb(12 14 11 / 0.22);
+  --aurora-a: rgb(175 232 40 / 0.36);
+  --aurora-b: rgb(42 120 214 / 0.13);
+
+  /* Resortes (linear()) y curvas. */
+  --spring: linear(
+    0, 0.006, 0.025 2.8%, 0.101 6.1%, 0.539 18.9%, 0.721 25.3%, 0.849 31.5%, 0.937 38.1%, 0.968 41.8%, 0.991 45.7%,
+    1.006 50.1%, 1.015 55%, 1.017 63.9%, 1.001
+  );
+  --spring-bouncy: linear(
+    0, 0.009, 0.035 2.1%, 0.141 4.4%, 0.723 12.9%, 0.938 16.7%, 1.017, 1.077, 1.121, 1.149 24.3%, 1.159, 1.163, 1.161,
+    1.154 29.9%, 1.129 32.8%, 1.051 39.6%, 1.017 43.1%, 0.991, 0.977 51%, 0.974 53.8%, 0.975 57.1%, 0.997 69.8%,
+    1.003 76.9%, 1.004 83.8%, 1
+  );
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+
+  /* Barra flotante de abajo: separación del borde y alto. */
+  --dock-gap: max(calc(env(safe-area-inset-bottom) - 12px), 12px);
+  --dock-h: 4rem;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:where(:not([data-theme="light"])) {
+    color-scheme: dark;
+    --bg: #08090a;
+    --surface: #121415;
+    --raised: #1d2021;
+    --sheet: #141617;
+    --ink: #f5f6f2;
+    --ink-2: #a8ada5;
+    --muted: #848982;
+    --grid: #25282a;
+    --baseline: #393d3f;
+    --control-line: #676c6e;
+    --border: rgb(255 255 255 / 0.075);
+    --on-ink: #0b0c0c;
+    --accent: #c8f73c;
+    --accent-text: #c8f73c;
+    --accent-soft: rgb(200 247 60 / 0.13);
+    --on-accent: #0d1303;
+    --primary: #c8f73c;
+    --on-primary: #0d1303;
+    --primary-glow: rgb(200 247 60 / 0.32);
+    --kcal-a: #e9ff8f;
+    --kcal-b: #a5ec1c;
+    --kcal-track: rgb(255 255 255 / 0.07);
+    --ring-glow: rgb(190 245 50 / 0.42);
+    --protein: #3987e5;
+    --fat: #d95926;
+    --carbs: #199e70;
+    --good-text: #0ca30c;
+    --critical: #e25c5c;
+    --on-critical: #1a0505;
+    --scrim: rgb(0 0 0 / 0.62);
+    --glass: rgb(26 29 30 / 0.66);
+    --glass-edge: rgb(255 255 255 / 0.1);
+    --glass-line: rgb(255 255 255 / 0.07);
+    --shadow-card: inset 0 1px 0 rgb(255 255 255 / 0.045);
+    --shadow-float: inset 0 1px 0 rgb(255 255 255 / 0.1), 0 16px 40px -8px rgb(0 0 0 / 0.7);
+    --aurora-a: rgb(200 247 60 / 0.11);
+    --aurora-b: rgb(57 135 229 / 0.14);
+  }
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #08090a;
+  --surface: #121415;
+  --raised: #1d2021;
+  --sheet: #141617;
+  --ink: #f5f6f2;
+  --ink-2: #a8ada5;
+  --muted: #848982;
+  --grid: #25282a;
+  --baseline: #393d3f;
+  --control-line: #676c6e;
+  --border: rgb(255 255 255 / 0.075);
+  --on-ink: #0b0c0c;
+  --accent: #c8f73c;
+  --accent-text: #c8f73c;
+  --accent-soft: rgb(200 247 60 / 0.13);
+  --on-accent: #0d1303;
+  --primary: #c8f73c;
+  --on-primary: #0d1303;
+  --primary-glow: rgb(200 247 60 / 0.32);
+  --kcal-a: #e9ff8f;
+  --kcal-b: #a5ec1c;
+  --kcal-track: rgb(255 255 255 / 0.07);
+  --ring-glow: rgb(190 245 50 / 0.42);
+  --protein: #3987e5;
+  --fat: #d95926;
+  --carbs: #199e70;
+  --good-text: #0ca30c;
+  --critical: #e25c5c;
+  --on-critical: #1a0505;
+  --scrim: rgb(0 0 0 / 0.62);
+  --glass: rgb(26 29 30 / 0.66);
+  --glass-edge: rgb(255 255 255 / 0.1);
+  --glass-line: rgb(255 255 255 / 0.07);
+  --shadow-card: inset 0 1px 0 rgb(255 255 255 / 0.045);
+  --shadow-float: inset 0 1px 0 rgb(255 255 255 / 0.1), 0 16px 40px -8px rgb(0 0 0 / 0.7);
+  --aurora-a: rgb(200 247 60 / 0.11);
+  --aurora-b: rgb(57 135 229 / 0.14);
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-raised: var(--raised);
+  --color-sheet: var(--sheet);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-muted: var(--muted);
+  --color-grid: var(--grid);
+  --color-line: var(--border);
+  --color-on-ink: var(--on-ink);
+  --color-accent: var(--accent);
+  --color-accent-text: var(--accent-text);
+  --color-accent-soft: var(--accent-soft);
+  --color-on-accent: var(--on-accent);
+  --color-primary: var(--primary);
+  --color-on-primary: var(--on-primary);
+  --color-protein: var(--protein);
+  --color-fat: var(--fat);
+  --color-carbs: var(--carbs);
+  --color-good: var(--good);
+  --color-good-text: var(--good-text);
+  --color-warning: var(--warning);
+  --color-serious: var(--serious);
+  --color-critical: var(--critical);
+  --color-on-critical: var(--on-critical);
+  --color-control-line: var(--control-line);
+  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  /* Números y títulos: SF Pro Rounded en iPhone. */
+  --font-display: ui-rounded, "SF Pro Rounded", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --shadow-card: var(--shadow-card);
+  --shadow-float: var(--shadow-float);
+  --ease-spring: var(--spring);
+  --ease-bouncy: var(--spring-bouncy);
+  --ease-expo: var(--ease-out);
+}
+
+@layer base {
+  html {
+    background: var(--bg);
+    color: var(--ink);
+  }
+  body {
+    font-family: var(--font-sans);
+    -webkit-tap-highlight-color: transparent;
+    -webkit-text-size-adjust: 100%;
+    -webkit-font-smoothing: antialiased;
+    overscroll-behavior-y: none;
+  }
+  /* Luz ambiente detrás de todo: dos manchas de color que se mueven muy lento. */
+  body::before {
+    content: "";
+    position: fixed;
+    inset: -20% -30% auto;
+    height: 75vh;
+    z-index: -1;
+    pointer-events: none;
+    background:
+      radial-gradient(46% 52% at 22% 22%, var(--aurora-a), transparent 72%),
+      radial-gradient(42% 46% at 84% 12%, var(--aurora-b), transparent 72%);
+    animation: aurora 26s ease-in-out infinite alternate;
+    will-change: transform;
+  }
+  /* 16 px evita el zoom automático de iOS al enfocar. */
+  input,
+  select,
+  textarea {
+    font-size: 16px;
+  }
+  button,
+  a {
+    touch-action: manipulation;
+    -webkit-touch-callout: none;
+  }
+  button {
+    cursor: pointer;
+  }
+  button:disabled {
+    cursor: default;
+  }
+  :focus-visible {
+    outline: 2px solid var(--accent-text);
+    outline-offset: 2px;
+  }
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+}
+
+@keyframes aurora {
+  from {
+    transform: translate3d(-4%, -2%, 0) rotate(-3deg);
+  }
+  to {
+    transform: translate3d(5%, 4%, 0) rotate(4deg);
+  }
+}
+
+@utility tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+@utility pb-safe {
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+@utility pt-safe {
+  padding-top: env(safe-area-inset-top);
+}
+
+@utility no-scrollbar {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+/* Vidrio de las piezas flotantes (barra de abajo, encabezado, avisos). */
+@utility glass {
+  background: var(--glass);
+  -webkit-backdrop-filter: blur(22px) saturate(180%);
+  backdrop-filter: blur(22px) saturate(180%);
+  border: 1px solid var(--glass-line);
+  box-shadow:
+    inset 0 1px 0 var(--glass-edge),
+    var(--shadow-float);
+}
+
+/* Respuesta al toque: se hunde al instante y vuelve con resorte. */
+@utility press {
+  transition:
+    scale 520ms var(--spring-bouncy),
+    background-color 200ms,
+    color 200ms,
+    opacity 200ms,
+    box-shadow 300ms;
+  &:active:not(:disabled) {
+    scale: 0.955;
+    transition-duration: 90ms, 200ms, 200ms, 200ms, 300ms;
+    transition-timing-function: ease-out;
+  }
+}
+
+@utility press-deep {
+  transition: scale 560ms var(--spring-bouncy);
+  &:active:not(:disabled) {
+    scale: 0.9;
+    transition: scale 90ms ease-out;
+  }
+}
+
+/* -------------------------------------------------------------------------
+ * Entradas
+ * ---------------------------------------------------------------------- */
+
+/* Los hijos directos entran en cascada (pantallas y hojas). */
+.stagger > * {
+  animation: rise 540ms var(--spring) both;
+  animation-delay: calc(var(--i, 0) * 34ms);
+}
+.stagger > :nth-child(1) { --i: 0; }
+.stagger > :nth-child(2) { --i: 1; }
+.stagger > :nth-child(3) { --i: 2; }
+.stagger > :nth-child(4) { --i: 3; }
+.stagger > :nth-child(5) { --i: 4; }
+.stagger > :nth-child(6) { --i: 5; }
+.stagger > :nth-child(7) { --i: 6; }
+.stagger > :nth-child(n + 8) { --i: 7; }
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    translate: 0 18px;
+    scale: 0.985;
+  }
+}
+
+/* Filas nuevas (un alimento recién agregado) aparecen sin saltar. */
+.row-in {
+  transition:
+    opacity 380ms var(--ease-out),
+    translate 520ms var(--spring),
+    background-color 900ms ease-out;
+  @starting-style {
+    opacity: 0;
+    translate: -14px 0;
+    background-color: var(--accent-soft);
+  }
+}
+
+/* Cambio de día: el contenido entra desde el lado hacia el que se navega. */
+.day-in {
+  animation: day-in 520ms var(--spring) both;
+}
+@keyframes day-in {
+  from {
+    opacity: 0;
+    translate: calc(var(--dir, 0) * 28px) 0;
+  }
+}
+
+.pop-in {
+  animation: pop-in 520ms var(--spring-bouncy) both;
+}
+@keyframes pop-in {
+  from {
+    opacity: 0;
+    scale: 0.4;
+  }
+}
+
+.fade-in {
+  animation: fade-in 320ms ease-out both;
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* Tarjetas de listas largas: se asoman con el scroll (animación atada al viewport). */
+@supports (animation-timeline: view()) {
+  .reveal {
+    animation: reveal linear both;
+    animation-timeline: view();
+    animation-range: entry 0% entry 70%;
+  }
+  @keyframes reveal {
+    from {
+      opacity: 0.25;
+      scale: 0.955;
+      translate: 0 22px;
+    }
+  }
+}
+
+/* -------------------------------------------------------------------------
+ * Encabezado: título grande que se achica y vidrio que aparece al hacer scroll
+ * ---------------------------------------------------------------------- */
+
+.app-header::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 -14px;
+  z-index: -1;
+  background: linear-gradient(to bottom, var(--bg) 35%, transparent);
+  -webkit-backdrop-filter: blur(18px) saturate(160%);
+  backdrop-filter: blur(18px) saturate(160%);
+  -webkit-mask-image: linear-gradient(to bottom, #000 55%, transparent);
+  mask-image: linear-gradient(to bottom, #000 55%, transparent);
+}
+
+@supports (animation-timeline: scroll()) {
+  .app-header::before {
+    animation: header-glass linear both;
+    animation-timeline: scroll(root);
+    animation-range: 0 72px;
+  }
+  .app-header .header-title {
+    transform-origin: left center;
+    animation: header-title linear both;
+    animation-timeline: scroll(root);
+    animation-range: 0 96px;
+  }
+  @keyframes header-glass {
+    from {
+      opacity: 0;
+    }
+  }
+  @keyframes header-title {
+    to {
+      scale: 0.8;
+    }
+  }
+}
+
+/* -------------------------------------------------------------------------
+ * Barra flotante inferior
+ * ---------------------------------------------------------------------- */
+
+/* Lo que pasa por debajo de la barra se desenfoca de a poco. */
+.dock-fade {
+  position: fixed;
+  inset: auto 0 0;
+  height: calc(var(--dock-gap) + var(--dock-h) + 2.25rem);
+  z-index: 25;
+  pointer-events: none;
+  background: linear-gradient(to top, var(--bg) 18%, transparent);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  -webkit-mask-image: linear-gradient(to top, #000 45%, transparent);
+  mask-image: linear-gradient(to top, #000 45%, transparent);
+}
+
+.tab-thumb {
+  transition:
+    translate 560ms var(--spring),
+    scale 560ms var(--spring-bouncy);
+}
+
+.fab {
+  background: var(--primary);
+  color: var(--on-primary);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.35),
+    0 10px 28px -6px var(--primary-glow),
+    0 2px 6px rgb(0 0 0 / 0.25);
+}
+.fab::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  border: 2px solid var(--accent);
+  opacity: 0;
+  pointer-events: none;
+}
+.fab[data-burst="1"]::after {
+  animation: ring-burst 620ms var(--ease-out);
+}
+@keyframes ring-burst {
+  from {
+    opacity: 0.9;
+    scale: 1;
+  }
+  to {
+    opacity: 0;
+    scale: 1.7;
+  }
+}
+
+/* -------------------------------------------------------------------------
+ * Transiciones de vista (entre secciones). El contenido se desliza apenas en la
+ * dirección de la pestaña; la tarjeta del día se transforma en el anillo.
+ * ---------------------------------------------------------------------- */
+
+::view-transition {
+  pointer-events: none;
+}
+::view-transition-old(root) {
+  animation:
+    160ms ease-out both vt-out,
+    460ms var(--spring) both vt-slide-out;
+}
+::view-transition-new(root) {
+  animation:
+    260ms ease-out 40ms both vt-in,
+    460ms var(--spring) both vt-slide-in;
+}
+@keyframes vt-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes vt-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes vt-slide-out {
+  to {
+    translate: calc(var(--nav-dir, 1) * -26px) 0;
+  }
+}
+@keyframes vt-slide-in {
+  from {
+    translate: calc(var(--nav-dir, 1) * 26px) 0;
+  }
+}
+.vt-dock {
+  view-transition-name: dock;
+}
+.vt-hero {
+  view-transition-name: day-hero;
+}
+::view-transition-group(dock) {
+  animation: none;
+  z-index: 10;
+}
+::view-transition-old(dock) {
+  display: none;
+}
+::view-transition-new(dock) {
+  animation: none;
+}
+::view-transition-group(day-hero) {
+  animation-duration: 520ms;
+  animation-timing-function: var(--spring);
+  border-radius: 1.75rem;
+  overflow: clip;
+}
+::view-transition-old(day-hero),
+::view-transition-new(day-hero) {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top center;
+  animation-duration: 240ms;
+}
+
+/* -------------------------------------------------------------------------
+ * Hojas inferiores con <dialog>: foco atrapado, Esc y fondo nativos.
+ * ---------------------------------------------------------------------- */
+
+dialog.sheet,
+.sheet-ghost > .sheet {
+  margin: auto auto 0;
+  width: 100%;
+  max-width: 32rem;
+  max-height: 94dvh;
+  padding: 0;
+  border: 0;
+  border-radius: 1.875rem 1.875rem 0 0;
+  background: var(--sheet);
+  color: var(--ink);
+  overflow: hidden;
+  box-shadow:
+    inset 0 1px 0 var(--glass-edge),
+    0 -18px 60px -20px rgb(0 0 0 / 0.5);
+}
+dialog.sheet.full,
+.sheet-ghost > .sheet.full {
+  height: calc(100dvh - env(safe-area-inset-top) - 0.625rem);
+  max-height: none;
+}
+dialog.sheet[open] {
+  animation: sheet-in 560ms var(--spring);
+}
+dialog.sheet::backdrop {
+  background: var(--scrim);
+  -webkit-backdrop-filter: blur(3px);
+  backdrop-filter: blur(3px);
+  animation: fade-in 260ms ease-out;
+}
+@keyframes sheet-in {
+  from {
+    transform: translateY(100%);
+  }
+}
+
+/* Mientras se arrastra para cerrar, sin transición: sigue al dedo. */
+dialog.sheet[data-dragging] {
+  transition: none;
+}
+
+/* Copia visual de la hoja que se va: la hoja real ya está cerrada. */
+.sheet-ghost {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: flex;
+  pointer-events: none;
+}
+.sheet-ghost::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--scrim);
+  animation: ghost-scrim 240ms ease-out forwards;
+}
+.sheet-ghost > .sheet {
+  position: relative;
+  animation: sheet-out 260ms cubic-bezier(0.4, 0, 0.9, 0.4) forwards;
+}
+.sheet-ghost > .sheet * {
+  animation: none !important;
+  transition: none !important;
+}
+@keyframes ghost-scrim {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes sheet-out {
+  to {
+    transform: translateY(105%);
+  }
+}
+
+.sheet-grabber {
+  width: 2.25rem;
+  height: 0.3125rem;
+  border-radius: 999px;
+  background: var(--baseline);
+}
+
+/* -------------------------------------------------------------------------
+ * Piezas
+ * ---------------------------------------------------------------------- */
+
+/* Número que rueda dígito por dígito. */
+.roll {
+  display: inline-flex;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.roll-digit {
+  display: inline-block;
+  height: 1lh;
+  overflow: clip;
+  overflow-clip-margin: 0.08em;
+}
+.roll-col {
+  display: flex;
+  flex-direction: column;
+  translate: 0 calc(var(--d) * -10%);
+  transition: translate 900ms var(--spring);
+  transition-delay: calc(var(--n, 0) * 35ms);
+  @starting-style {
+    translate: 0 0;
+  }
+}
+.roll-col > span {
+  height: 1lh;
+}
+
+/* Trazos de anillos y barras: se dibujan al entrar. */
+.ring-arc {
+  transition: stroke-dashoffset 1100ms var(--spring);
+  @starting-style {
+    stroke-dashoffset: var(--arc-len);
+  }
+}
+.bar-fill {
+  transform-origin: left center;
+  transition: width 800ms var(--spring);
+  @starting-style {
+    width: 0%;
+  }
+}
+.bar-grow {
+  transform-origin: center bottom;
+  transform-box: fill-box;
+  animation: bar-grow 760ms var(--spring) both;
+  animation-delay: calc(var(--i, 0) * 50ms);
+}
+@keyframes bar-grow {
+  from {
+    transform: scaleY(0);
+  }
+}
+.line-draw {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 0;
+  animation: line-draw 1200ms var(--ease-out) both;
+}
+@keyframes line-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+
+/* Tilde que se dibuja. */
+.check-draw {
+  stroke-dasharray: 24;
+  stroke-dashoffset: 0;
+  animation: check-draw 360ms var(--ease-out) 80ms both;
+}
+@keyframes check-draw {
+  from {
+    stroke-dashoffset: 24;
+  }
+}
+
+/* Chispas al marcar algo como hecho. */
+.sparks {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.sparks > i {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 4px;
+  height: 4px;
+  margin: -2px;
+  border-radius: 999px;
+  background: var(--accent);
+  animation: spark 620ms var(--ease-out) both;
+  rotate: calc(var(--k) * 45deg);
+}
+@keyframes spark {
+  from {
+    transform: translateY(-6px) scale(1);
+    opacity: 1;
+  }
+  to {
+    transform: translateY(-24px) scale(0);
+    opacity: 0;
+  }
+}
+
+/* Carga: brillo que recorre el esqueleto. */
+.skeleton {
+  border-radius: 1.5rem;
+  background: linear-gradient(100deg, var(--surface) 30%, var(--raised) 50%, var(--surface) 70%);
+  background-size: 300% 100%;
+  animation: shimmer 1.4s linear infinite;
+  border: 1px solid var(--border);
+}
+@keyframes shimmer {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: -50% 0;
+  }
+}
+
+/* Avisos */
+.toast {
+  animation:
+    toast-in 560ms var(--spring-bouncy) both,
+    toast-out 240ms ease-in forwards;
+  animation-delay: 0ms, calc(var(--life) - 240ms);
+}
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    translate: 0 24px;
+    scale: 0.92;
+  }
+}
+@keyframes toast-out {
+  to {
+    opacity: 0;
+    translate: 0 12px;
+    scale: 0.96;
+  }
+}
+
+/* Escáner: esquinas en el color de acento y una línea que barre. */
+.scan-frame {
+  --c: var(--accent);
+  background:
+    linear-gradient(var(--c), var(--c)) top left / 26px 3px,
+    linear-gradient(var(--c), var(--c)) top left / 3px 26px,
+    linear-gradient(var(--c), var(--c)) top right / 26px 3px,
+    linear-gradient(var(--c), var(--c)) top right / 3px 26px,
+    linear-gradient(var(--c), var(--c)) bottom left / 26px 3px,
+    linear-gradient(var(--c), var(--c)) bottom left / 3px 26px,
+    linear-gradient(var(--c), var(--c)) bottom right / 26px 3px,
+    linear-gradient(var(--c), var(--c)) bottom right / 3px 26px;
+  background-repeat: no-repeat;
+  overflow: hidden;
+}
+.scan-line {
+  position: absolute;
+  inset: 0 8% auto;
+  height: 2px;
+  border-radius: 999px;
+  background: var(--accent);
+  box-shadow: 0 0 14px 2px var(--accent);
+  animation: scan 1.6s ease-in-out infinite alternate;
+}
+@keyframes scan {
+  from {
+    top: 12%;
+  }
+  to {
+    top: 88%;
+  }
+}
+
+/* Borde con degradé del acento (tarjetas destacadas). */
+.edge-accent {
+  position: relative;
+}
+.edge-accent::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  background: linear-gradient(140deg, var(--accent), transparent 38%, transparent 70%, var(--protein));
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#000 0 0) content-box exclude,
+    linear-gradient(#000 0 0);
+  opacity: 0.7;
+  pointer-events: none;
+}
+
+/* Resplandor suave detrás de una tarjeta protagonista. */
+.hero-glow {
+  position: relative;
+  isolation: isolate;
+}
+.hero-glow::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: -40% -10% auto 35%;
+  height: 120%;
+  background: radial-gradient(closest-side, var(--aurora-a), transparent);
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    animation-delay: 0ms !important;
+    transition-duration: 1ms !important;
+    transition-delay: 0ms !important;
+  }
+  .reveal,
+  .app-header::before,
+  .app-header .header-title {
+    animation: none !important;
+  }
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+}
+
+/* Ocultar flechas de inputs numéricos (usamos inputmode decimal). */
+input::-webkit-outer-spin-button,
+input::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+input[type="search"]::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+}

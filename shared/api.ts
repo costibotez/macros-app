@@ -1,0 +1,348 @@
+// Contrato de la API: esquemas de validación (zod) de lo que entra y tipos de lo
+// que sale. Lo usan el Worker (validación) y la app (tipos y formularios).
+
+import { LANGS, type Lang } from "./i18n";
+import { z } from "zod";
+import { type ISODate, isISODate, isValidTimeZone, parseTimeOfDay, type WeekStart } from "./dates";
+import type { FoodSource } from "./food-draft";
+import { type FoodBasis, type Macros, type Meal, MEALS, type QuantityUnit } from "./nutrition";
+import type { WeighMode } from "./weight";
+
+// Mensajes de validación en español (aplica a la app y al Worker).
+z.config(z.locales.es());
+
+// ---------------------------------------------------------------------------
+// Piezas comunes
+// ---------------------------------------------------------------------------
+
+export const isoDate = z.string().refine(isISODate, "Fecha inválida (YYYY-MM-DD)");
+export const mealSchema = z.enum(MEALS);
+export const idSchema = z.uuid();
+
+const grams = z.number().min(0).max(2000);
+const kcal = z.number().min(0).max(20000);
+const optionalText = (max: number) =>
+  z
+    .string()
+    .trim()
+    .max(max)
+    .nullish()
+    .transform((v) => (v ? v : null));
+
+export const barcodeSchema = z
+  .string()
+  .trim()
+  .regex(/^\d{6,14}$/, "El código de barras debe tener entre 6 y 14 dígitos");
+
+// ---------------------------------------------------------------------------
+// Auth y ajustes
+// ---------------------------------------------------------------------------
+
+export const signupSchema = z.object({
+  email: z.email().max(254),
+  password: z.string().min(8, "La contraseña debe tener al menos 8 caracteres").max(200),
+  signupCode: z.string().min(1).max(200),
+  name: optionalText(60),
+  timezone: z.string().refine(isValidTimeZone, "Zona horaria inválida").optional(),
+});
+
+export const loginSchema = z.object({
+  email: z.email().max(254),
+  password: z.string().min(1).max(200),
+});
+
+export const settingsPatchSchema = z
+  .object({
+    timezone: z.string().refine(isValidTimeZone, "Zona horaria inválida"),
+    weekStartsOn: z.union([z.literal(0), z.literal(1)]),
+    weighMode: z.enum(["free", "daily"]),
+    reminderEnabled: z.boolean(),
+    reminderTime: z.string().refine((v) => parseTimeOfDay(v) != null, "Hora inválida (HH:MM)"),
+    language: z.enum(LANGS),
+  })
+  .partial();
+
+// ---------------------------------------------------------------------------
+// Objetivos
+// ---------------------------------------------------------------------------
+
+export const goalProfileSchema = z.object({
+  name: z.string().trim().min(1).max(40),
+  kcal: z.number().min(500).max(10000),
+  proteinG: grams,
+  fatG: grams,
+  carbsG: grams,
+});
+
+export const offSearchSchema = z.object({ q: z.string().trim().min(2).max(80) });
+
+/** Producto encontrado en Open Food Facts por nombre (valores cada 100 g). */
+export interface OffSearchHitDTO {
+  code: string;
+  name: string;
+  brand: string | null;
+  kcal: number | null;
+  proteinG: number | null;
+  fatG: number | null;
+  carbsG: number | null;
+}
+
+// ---------------------------------------------------------------------------
+// Alimentos
+// ---------------------------------------------------------------------------
+
+export const foodInputSchema = z
+  .object({
+    name: z.string().trim().min(1, "Poné un nombre").max(120),
+    brand: optionalText(80),
+    barcode: barcodeSchema.nullish().transform((v) => v ?? null),
+    basis: z.enum(["100g", "serving"]),
+    servingSizeG: z.number().positive().max(5000).nullish().transform((v) => v ?? null),
+    servingLabel: optionalText(60),
+    kcal: kcal,
+    proteinG: grams,
+    fatG: grams,
+    carbsG: grams,
+    source: z.enum(["manual", "label", "off", "generic"]).default("manual"),
+    favorite: z.boolean().default(false),
+  })
+  .refine((f) => f.basis === "100g" || f.servingLabel != null || f.servingSizeG != null, {
+    message: "Indicá qué es una porción (gramos o descripción)",
+    path: ["servingLabel"],
+  });
+
+export const foodPatchSchema = z.object({
+  name: z.string().trim().min(1).max(120).optional(),
+  brand: optionalText(80).optional(),
+  barcode: barcodeSchema.nullish().optional(),
+  basis: z.enum(["100g", "serving"]).optional(),
+  servingSizeG: z.number().positive().max(5000).nullable().optional(),
+  servingLabel: optionalText(60).optional(),
+  kcal: kcal.optional(),
+  proteinG: grams.optional(),
+  fatG: grams.optional(),
+  carbsG: grams.optional(),
+  favorite: z.boolean().optional(),
+});
+
+// ---------------------------------------------------------------------------
+// Registro de comidas
+// ---------------------------------------------------------------------------
+
+const quantitySchema = z.number().positive().max(10000);
+
+export const entryCreateSchema = z.discriminatedUnion("kind", [
+  z.object({
+    kind: z.literal("food"),
+    id: idSchema.optional(),
+    date: isoDate,
+    meal: mealSchema,
+    foodId: z.string().min(1),
+    quantity: quantitySchema,
+    unit: z.enum(["g", "serving"]),
+  }),
+  z.object({
+    kind: z.literal("quick"),
+    id: idSchema.optional(),
+    date: isoDate,
+    meal: mealSchema,
+    name: z.string().trim().min(1).max(120),
+    kcal: kcal,
+    proteinG: grams,
+    fatG: grams,
+    carbsG: grams,
+  }),
+]);
+
+export const entryPatchSchema = z.object({
+  meal: mealSchema.optional(),
+  date: isoDate.optional(),
+  quantity: quantitySchema.optional(),
+  unit: z.enum(["g", "serving"]).optional(),
+  // Solo para cargas rápidas:
+  name: z.string().trim().min(1).max(120).optional(),
+  kcal: kcal.optional(),
+  proteinG: grams.optional(),
+  fatG: grams.optional(),
+  carbsG: grams.optional(),
+});
+
+export const copyDaySchema = z.object({
+  fromDate: isoDate,
+  toDate: isoDate,
+  meals: z.array(mealSchema).min(1).optional(),
+});
+
+export const rangeQuerySchema = z.object({ from: isoDate, to: isoDate });
+
+// ---------------------------------------------------------------------------
+// Comidas guardadas
+// ---------------------------------------------------------------------------
+
+export const templateCreateSchema = z.object({
+  name: z.string().trim().min(1).max(60),
+  meal: mealSchema.nullish().transform((v) => v ?? null),
+  entryIds: z.array(z.string().min(1)).min(1).max(40),
+});
+
+export const templatePatchSchema = z.object({
+  name: z.string().trim().min(1).max(60).optional(),
+  meal: mealSchema.nullable().optional(),
+  removeItemIds: z.array(z.string().min(1)).optional(),
+});
+
+export const templateLogSchema = z.object({ date: isoDate, meal: mealSchema });
+
+// ---------------------------------------------------------------------------
+// Peso
+// ---------------------------------------------------------------------------
+
+export const weightPutSchema = z.object({
+  weightKg: z.number().min(20).max(400),
+  note: optionalText(80),
+});
+
+// ---------------------------------------------------------------------------
+// Etiqueta (IA) y push
+// ---------------------------------------------------------------------------
+
+/** ~6 MB de base64 ≈ 4,5 MB de imagen; la app la achica antes a ~1600 px. */
+export const labelScanSchema = z.object({
+  image: z.string().min(100).max(6_000_000),
+  mediaType: z.enum(["image/jpeg", "image/png", "image/webp"]),
+  barcode: barcodeSchema.nullish(),
+});
+
+export const pushSubscribeSchema = z.object({
+  endpoint: z.url().max(1000),
+  keys: z.object({ p256dh: z.string().max(200), auth: z.string().max(100) }).optional(),
+});
+
+export const pushUnsubscribeSchema = z.object({ endpoint: z.url().max(1000) });
+
+// ---------------------------------------------------------------------------
+// Respuestas
+// ---------------------------------------------------------------------------
+
+export interface ApiErrorBody {
+  error: { code: string; message: string; fields?: Record<string, string> };
+}
+
+export interface UserDTO {
+  id: string;
+  email: string;
+  name: string | null;
+}
+
+export interface SettingsDTO {
+  timezone: string;
+  weekStartsOn: WeekStart;
+  activeGoalProfileId: string | null;
+  weighMode: WeighMode;
+  dailySince: ISODate | null;
+  reminderEnabled: boolean;
+  reminderTime: string;
+  language: Lang;
+}
+
+export interface GoalProfileDTO extends Macros {
+  id: string;
+  name: string;
+  sortOrder: number;
+}
+
+/** Objetivo vigente para un día concreto. */
+export interface GoalDTO extends Macros {
+  profileId: string | null;
+  profileName: string;
+}
+
+export interface FoodDTO extends Macros {
+  id: string;
+  name: string;
+  brand: string | null;
+  barcode: string | null;
+  basis: FoodBasis;
+  servingSizeG: number | null;
+  servingLabel: string | null;
+  defaultQuantity: number | null;
+  defaultUnit: QuantityUnit | null;
+  source: FoodSource;
+  favorite: boolean;
+  useCount: number;
+  lastUsedAt: number | null;
+}
+
+export type EntryUnit = QuantityUnit | "quick";
+
+export interface EntryDTO extends Macros {
+  id: string;
+  date: ISODate;
+  meal: Meal;
+  foodId: string | null;
+  name: string;
+  brand: string | null;
+  quantity: number;
+  unit: EntryUnit;
+  createdAt: number;
+}
+
+export interface TemplateItemDTO extends Macros {
+  id: string;
+  foodId: string | null;
+  name: string;
+  brand: string | null;
+  quantity: number;
+  unit: EntryUnit;
+}
+
+export interface MealTemplateDTO {
+  id: string;
+  name: string;
+  meal: Meal | null;
+  items: TemplateItemDTO[];
+  useCount: number;
+  lastUsedAt: number | null;
+}
+
+export interface WeightDTO {
+  id: string;
+  date: ISODate;
+  weightKg: number;
+  note: string | null;
+}
+
+export interface DayTotalsDTO {
+  date: ISODate;
+  totals: Macros;
+  entryCount: number;
+  goal: GoalDTO;
+}
+
+export interface MeResponse {
+  user: UserDTO;
+  settings: SettingsDTO;
+  goalProfiles: GoalProfileDTO[];
+  pushPublicKey: string | null;
+  labelScanEnabled: boolean;
+}
+
+export interface DayResponse {
+  date: ISODate;
+  entries: EntryDTO[];
+  goal: GoalDTO;
+  /** Checks diarios marcados ese día. */
+  checks: DailyCheck[];
+}
+
+/** Hábitos que se marcan una vez por día. Para sumar uno: agregarlo acá y su texto en la app. */
+export const DAILY_CHECKS = ["creatine"] as const;
+export type DailyCheck = (typeof DAILY_CHECKS)[number];
+export const dailyCheckSchema = z.enum(DAILY_CHECKS);
+export const checkPutSchema = z.object({ done: z.boolean() });
+
+export interface RangeResponse {
+  days: DayTotalsDTO[];
+}
+
+export type { FoodDraft } from "./food-draft";
