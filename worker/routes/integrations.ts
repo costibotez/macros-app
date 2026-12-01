@@ -1,6 +1,6 @@
 // Etiqueta con IA, Open Food Facts, notificaciones push y exportación de datos.
 
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { Hono } from "hono";
 import { barcodeSchema, labelScanSchema, offSearchSchema, pushSubscribeSchema, pushUnsubscribeSchema } from "../../shared/api";
 import { draftFromLabel } from "../../shared/label";
@@ -8,7 +8,8 @@ import { schema } from "../db/client";
 import { sha256Hex } from "../lib/crypto";
 import { ApiError, badRequest } from "../lib/errors";
 import { validate } from "../lib/validate";
-import { readNutritionLabel } from "../services/label-ai";
+import { dailyUsage, freeMonthlyLimit, isUnlimitedEmail, labelAccess, monthlyUsage, recordUsage } from "../lib/ai-quota";
+import { type LabelReader, readNutritionLabel } from "../services/label-ai";
 import { lookupBarcode, searchProducts } from "../services/open-food-facts";
 import { requestLang } from "../lib/lang";
 import { vapidConfig } from "../services/push";
@@ -17,29 +18,53 @@ import type { AppEnv } from "../types";
 import { L } from "../../shared/i18n";
 
 export const labelRoutes = new Hono<AppEnv>().post("/scan", validate("json", labelScanSchema), async (c) => {
-  if (!c.env.ANTHROPIC_API_KEY) {
-    throw new ApiError(503, "label_disabled", L("La lectura de etiquetas con IA no está configurada.", "AI label reading is not set up."));
-  }
-  const { image, mediaType, barcode } = c.req.valid("json");
+  const { image, mediaType, barcode, provider, apiKey } = c.req.valid("json");
   const db = c.get("db");
   const userId = c.get("userId");
 
-  // Límite diario por usuario para acotar el costo.
-  const today = new Date().toISOString().slice(0, 10);
-  const limit = Number(c.env.AI_DAILY_LIMIT) || 40;
-  const [usage] = await db
-    .insert(schema.aiUsage)
-    .values({ userId, date: today, count: 1 })
-    .onConflictDoUpdate({
-      target: [schema.aiUsage.userId, schema.aiUsage.date],
-      set: { count: sql`${schema.aiUsage.count} + 1` },
-    })
-    .returning();
-  if (usage.count > limit) {
-    throw new ApiError(429, "label_daily_limit", L(`Llegaste al límite de ${limit} lecturas por día. Cargalo a mano.`, `You reached the limit of ${limit} reads per day. Enter it manually.`));
+  let reader: LabelReader;
+  if (provider != null && apiKey != null) {
+    // Clave del usuario: sin cupo, y no se guarda ni se registra.
+    reader = { provider, apiKey, ownKey: true, model: provider === "openai" ? c.env.OPENAI_MODEL : c.env.ANTHROPIC_MODEL };
+  } else {
+    const [[user], monthUsed, dayUsed] = await Promise.all([
+      db.select({ email: schema.users.email }).from(schema.users).where(eq(schema.users.id, userId)).limit(1),
+      monthlyUsage(db, userId),
+      dailyUsage(db, userId),
+    ]);
+    const freeLimit = freeMonthlyLimit(c.env.AI_MONTHLY_FREE);
+    const dailyLimit = Number(c.env.AI_DAILY_LIMIT) || 40;
+    const access = labelAccess({
+      ownKey: false,
+      serverKey: Boolean(c.env.ANTHROPIC_API_KEY),
+      unlimited: isUnlimitedEmail(c.env.AI_UNLIMITED_EMAILS, user?.email ?? ""),
+      monthUsed,
+      dayUsed,
+      freeLimit,
+      dailyLimit,
+    });
+    if (access.via === "denied") {
+      if (access.reason === "disabled") {
+        throw new ApiError(503, "label_disabled", L("La lectura con IA incluida está apagada. Cargá tu propia API key en Ajustes.", "Included AI reading is off. Add your own API key in Settings."));
+      }
+      if (access.reason === "daily_limit") {
+        throw new ApiError(429, "label_daily_limit", L(`Llegaste al límite de ${dailyLimit} lecturas por día. Cargalo a mano.`, `You reached the limit of ${dailyLimit} reads per day. Enter it manually.`));
+      }
+      throw new ApiError(
+        429,
+        "label_free_limit",
+        L(
+          `Usaste las ${freeLimit} lecturas incluidas de este mes. Cargá tu propia API key en Ajustes para seguir, o cargalo a mano.`,
+          `You used this month's ${freeLimit} included reads. Add your own API key in Settings to keep going, or enter it manually.`,
+        ),
+      );
+    }
+    // Se cuenta el intento: cada llamada a la IA cuesta, salga bien o no.
+    await recordUsage(db, userId);
+    reader = { provider: "anthropic", apiKey: c.env.ANTHROPIC_API_KEY, ownKey: false, model: c.env.ANTHROPIC_MODEL };
   }
 
-  const extraction = await readNutritionLabel(c.env, image, mediaType);
+  const extraction = await readNutritionLabel(reader, image, mediaType);
   if (!extraction.is_nutrition_label) {
     throw new ApiError(
       422,

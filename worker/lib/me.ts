@@ -5,6 +5,7 @@ import { dateInTimeZone } from "../../shared/dates";
 import { schema } from "../db/client";
 import type { SettingsRow } from "../db/schema";
 import type { AppEnv } from "../types";
+import { freeMonthlyLimit, isUnlimitedEmail, monthlyUsage } from "./ai-quota";
 import { ApiError } from "./errors";
 import { toGoalProfile, toSettings, toUser } from "./mappers";
 import { L } from "../../shared/i18n";
@@ -44,5 +45,9 @@ export async function loadMe(c: Context<AppEnv>, userId = c.get("userId")): Prom
     goalProfiles: profiles.map(toGoalProfile),
     pushPublicKey: c.env.VAPID_PUBLIC_KEY && c.env.VAPID_PRIVATE_KEY ? c.env.VAPID_PUBLIC_KEY : null,
     labelScanEnabled: Boolean(c.env.ANTHROPIC_API_KEY),
+    labelFree: {
+      limit: isUnlimitedEmail(c.env.AI_UNLIMITED_EMAILS, user.email) ? null : freeMonthlyLimit(c.env.AI_MONTHLY_FREE),
+      used: await monthlyUsage(db, userId),
+    },
   };
 }

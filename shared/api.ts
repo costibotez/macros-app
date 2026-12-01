@@ -207,11 +207,23 @@ export const weightPutSchema = z.object({
 // ---------------------------------------------------------------------------
 
 /** ~6 MB de base64 ≈ 4,5 MB de imagen; la app la achica antes a ~1600 px. */
-export const labelScanSchema = z.object({
-  image: z.string().min(100).max(6_000_000),
-  mediaType: z.enum(["image/jpeg", "image/png", "image/webp"]),
-  barcode: barcodeSchema.nullish(),
-});
+export const AI_PROVIDERS = ["anthropic", "openai"] as const;
+export type AiProvider = (typeof AI_PROVIDERS)[number];
+
+export const labelScanSchema = z
+  .object({
+    image: z.string().min(100).max(6_000_000),
+    mediaType: z.enum(["image/jpeg", "image/png", "image/webp"]),
+    barcode: barcodeSchema.nullish(),
+    // API key propia del usuario (opcional): viaja en cada pedido, se usa para esa
+    // lectura y no se guarda en el servidor.
+    provider: z.enum(AI_PROVIDERS).optional(),
+    apiKey: z.string().trim().min(20).max(400).optional(),
+  })
+  .refine((v) => (v.provider == null) === (v.apiKey == null), {
+    message: "Indicá el proveedor y la API key juntos",
+    path: ["apiKey"],
+  });
 
 export const pushSubscribeSchema = z.object({
   endpoint: z.url().max(1000),
@@ -324,7 +336,10 @@ export interface MeResponse {
   settings: SettingsDTO;
   goalProfiles: GoalProfileDTO[];
   pushPublicKey: string | null;
+  /** El servidor tiene API key propia (hay lecturas incluidas). */
   labelScanEnabled: boolean;
+  /** Lecturas incluidas por mes y cuántas se usaron. `limit: null` = sin tope. */
+  labelFree: { limit: number | null; used: number };
 }
 
 export interface DayResponse {

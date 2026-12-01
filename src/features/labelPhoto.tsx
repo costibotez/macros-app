@@ -1,10 +1,13 @@
 // Foto de la tabla nutricional → la IA (en el servidor) lee kcal y macros.
 // La foto se achica en el teléfono antes de subirla (≤1568 px, JPEG).
 
+import { useQueryClient } from "@tanstack/react-query";
 import { useRef, useState } from "react";
 import type { FoodDraft } from "../../shared/api";
+import { getOwnAiKey } from "../lib/aiKey";
 import { ApiError, api } from "../lib/api";
 import { tr } from "../lib/i18n";
+import { keys } from "../lib/queries";
 
 const MAX_SIDE = 1568;
 
@@ -57,6 +60,7 @@ export function useLabelReader(onResult: (result: LabelResult) => void, onError:
   const input = useRef<HTMLInputElement>(null);
   const barcodeRef = useRef<string | null>(null);
   const [reading, setReading] = useState(false);
+  const qc = useQueryClient();
 
   async function handleFile(file: File) {
     setReading(true);
@@ -66,12 +70,16 @@ export function useLabelReader(onResult: (result: LabelResult) => void, onError:
         image,
         mediaType: "image/jpeg",
         barcode: barcodeRef.current,
+        // Con API key propia no se descuenta del cupo incluido.
+        ...(getOwnAiKey() ?? {}),
       });
       onResult(result);
     } catch (error) {
       onError(labelError(error));
     } finally {
       setReading(false);
+      // Refresca cuántas lecturas incluidas quedan.
+      void qc.invalidateQueries({ queryKey: keys.me });
     }
   }
 

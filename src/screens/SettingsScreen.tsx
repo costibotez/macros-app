@@ -19,6 +19,8 @@ import { Sheet } from "../components/Sheet";
 import { useToast } from "../components/Toast";
 import { Button, Card, EmptyState, Field, IconTile, SearchField, Segmented, Spinner, Toggle } from "../components/ui";
 import { FoodEditorSheet, Notice } from "../features/FoodEditor";
+import type { AiProvider } from "../../shared/api";
+import { setOwnAiKey, useOwnAiKey } from "../lib/aiKey";
 import { api, errorMessage } from "../lib/api";
 import { clearLocalData } from "../lib/cache";
 import { fmtG, fmtKcal, normalizeText, parseDecimal, toInputValue } from "../lib/format";
@@ -182,6 +184,10 @@ export function SettingsScreen() {
           </Card>
         </Section>
 
+        <Section title={tr("Lectura de etiquetas", "Label reading")}>
+          <AiKeySettings />
+        </Section>
+
         <Section title={tr("Datos", "Data")}>
           <Card className="overflow-hidden">
             <RowButton icon={<UtensilsCrossed size={19} />} color="var(--carbs)" onClick={() => setFoodsOpen(true)}>
@@ -220,6 +226,105 @@ export function SettingsScreen() {
       <GoalSheet goal={goal} onClose={() => setGoal(null)} />
       <FoodsSheet open={foodsOpen} onClose={() => setFoodsOpen(false)} />
     </>
+  );
+}
+
+/** Cupo de lecturas incluidas y API key propia (se guarda solo en este dispositivo). */
+function AiKeySettings() {
+  const toast = useToast();
+  const { labelScanEnabled, labelFree } = useSession();
+  const own = useOwnAiKey();
+  const [provider, setProvider] = useState<AiProvider>(own?.provider ?? "anthropic");
+  const [apiKey, setApiKey] = useState("");
+  const [error, setError] = useState<string | null>(null);
+
+  const included = !labelScanEnabled
+    ? tr("Este servidor no incluye lecturas: hace falta tu propia API key.", "This server includes no reads: you need your own API key.")
+    : labelFree.limit == null
+      ? tr("Lecturas incluidas sin tope mensual en tu cuenta.", "Included reads with no monthly cap on your account.")
+      : tr(
+          `Usaste ${Math.min(labelFree.used, labelFree.limit)} de ${labelFree.limit} lecturas incluidas este mes.`,
+          `You used ${Math.min(labelFree.used, labelFree.limit)} of ${labelFree.limit} included reads this month.`,
+        );
+
+  function save() {
+    const value = apiKey.trim();
+    if (value.length < 20) {
+      setError(tr("Pegá la API key completa.", "Paste the full API key."));
+      return;
+    }
+    if (!setOwnAiKey({ provider, apiKey: value })) {
+      setError(tr("Este dispositivo no permite guardar la key.", "This device won't let the key be saved."));
+      return;
+    }
+    setApiKey("");
+    setError(null);
+    toast({ message: tr("API key guardada en este dispositivo", "API key saved on this device") });
+  }
+
+  return (
+    <Card className="space-y-3 p-4">
+      <p className="text-sm text-ink-2">{included}</p>
+      {own ? (
+        <>
+          <p className="font-semibold">
+            {tr("Usando tu API key de", "Using your API key from")} {own.provider === "openai" ? "OpenAI" : "Claude"} ···{own.apiKey.slice(-4)}
+          </p>
+          <p className="text-sm text-ink-2">
+            {tr(
+              "Lecturas sin tope: el costo va a tu cuenta del proveedor. La key está guardada solo en este dispositivo.",
+              "Unlimited reads: the cost goes to your provider account. The key is stored only on this device.",
+            )}
+          </p>
+          <Button
+            variant="secondary"
+            className="w-full"
+            onClick={() => {
+              setOwnAiKey(null);
+              toast({ message: tr("API key quitada", "API key removed") });
+            }}
+          >
+            {tr("Quitar mi API key", "Remove my API key")}
+          </Button>
+        </>
+      ) : (
+        <>
+          <p className="text-sm text-ink-2">
+            {tr(
+              "Con tu propia API key leés todas las etiquetas que quieras. Se guarda solo en este dispositivo y se usa únicamente para leer tus fotos.",
+              "With your own API key you can read as many labels as you like. It's stored only on this device and used only to read your photos.",
+            )}
+          </p>
+          <Segmented
+            label={tr("Proveedor", "Provider")}
+            value={provider}
+            onChange={setProvider}
+            options={[
+              { value: "anthropic", label: "Claude" },
+              { value: "openai", label: "OpenAI" },
+            ]}
+          />
+          <Field
+            label="API key"
+            type="password"
+            autoComplete="off"
+            autoCapitalize="off"
+            autoCorrect="off"
+            spellCheck={false}
+            placeholder={provider === "openai" ? "sk-…" : "sk-ant-…"}
+            value={apiKey}
+            error={error}
+            onChange={(e) => {
+              setApiKey(e.target.value);
+              setError(null);
+            }}
+          />
+          <Button className="w-full" onClick={save} disabled={!apiKey.trim()}>
+            {tr("Guardar API key", "Save API key")}
+          </Button>
+        </>
+      )}
+    </Card>
   );
 }
 

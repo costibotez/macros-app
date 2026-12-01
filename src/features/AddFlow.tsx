@@ -25,7 +25,6 @@ import {
 } from "../lib/queries";
 import { type GenericFood, searchGenericFoods } from "../../shared/generic-foods";
 import { GenericRow, genericDefault, genericToInput, OffSearchSheet, useGenericFoods } from "./foodDatabase";
-import { useSession } from "../lib/session";
 import { FoodEditorSheet, type FoodEditorInitial, Notice } from "./FoodEditor";
 import { useLabelReader } from "./labelPhoto";
 import { MealPicker } from "./MealPicker";
@@ -34,6 +33,7 @@ import { QuickSheet } from "./QuickSheet";
 import { ScannerSheet } from "./Scanner";
 import { searchName } from "../lib/dataNames";
 import { getLang, locale, mealLabel, tr } from "../lib/i18n";
+import { useLabelScanAvailable } from "../lib/aiKey";
 
 type Sub =
   | { kind: "quantity"; food: FoodDTO }
@@ -83,7 +83,7 @@ export function AddFlow({
   initialMeal: Meal;
 }) {
   const toast = useToast();
-  const { labelScanEnabled } = useSession();
+  const labelScanEnabled = useLabelScanAvailable();
   const foods = useFoods();
   const templates = useTemplates();
   const addEntry = useAddEntry();
@@ -291,7 +291,7 @@ export function AddFlow({
             <ActionTile color="var(--fat)" icon={<Zap size={22} />} label={tr("Rápida", "Quick")} onClick={() => setSub({ kind: "quick" })} />
           </div>
           {!labelScanEnabled && (
-            <p className="text-xs text-ink-2">{tr("La lectura de etiquetas está apagada (falta la API key en el servidor).", "Label reading is off (the server is missing the API key).")}</p>
+            <p className="text-xs text-ink-2">{tr("La lectura de etiquetas está apagada. Cargá tu API key en Ajustes para usarla.", "Label reading is off. Add your API key in Settings to use it.")}</p>
           )}
 
           <SearchField

@@ -31,7 +31,14 @@
   // ANTHROPIC_API_KEY, SIGNUP_CODE, VAPID_PRIVATE_KEY.
   "vars": {
     "ANTHROPIC_MODEL": "claude-sonnet-5-5",
+    // Lecturas de etiqueta incluidas por usuario y por mes con la API key del servidor.
+    // Con API key propia (Claude u OpenAI, cargada en Ajustes) no hay tope.
+    "AI_MONTHLY_FREE": "15",
+    // Emails sin tope mensual, separados por coma (p. ej. el tuyo).
+    "AI_UNLIMITED_EMAILS": "",
+    // Tope diario de seguridad para quien usa la key del servidor.
     "AI_DAILY_LIMIT": "40",
+    "OPENAI_MODEL": "gpt-6-luna",
     "VAPID_PUBLIC_KEY": "",
     "VAPID_SUBJECT": "https://localhost",
     "OFF_USER_AGENT": "MacrosApp/0.1 (personal nutrition tracker)"

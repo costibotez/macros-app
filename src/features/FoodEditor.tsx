@@ -12,9 +12,9 @@ import { Button, Field, Segmented } from "../components/ui";
 import { ApiError, errorMessage } from "../lib/api";
 import { fmtKcal, parseDecimal, toInputValue } from "../lib/format";
 import { type FoodInput, useArchiveFood, useSaveFood } from "../lib/queries";
-import { useSession } from "../lib/session";
 import { type LabelResult, useLabelReader } from "./labelPhoto";
 import { tr } from "../lib/i18n";
+import { useLabelScanAvailable } from "../lib/aiKey";
 
 export interface FoodEditorInitial {
   food?: FoodDTO;
@@ -129,7 +129,7 @@ function FoodForm({
   onSaved?: (food: FoodDTO) => void;
 }) {
   const toast = useToast();
-  const { labelScanEnabled } = useSession();
+  const labelScanEnabled = useLabelScanAvailable();
   const save = useSaveFood();
   const archive = useArchiveFood();
   const [s, setS] = useState<FormState>(() => stateFrom(initial));

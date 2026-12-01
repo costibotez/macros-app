@@ -1,28 +1,62 @@
-// Lectura de la tabla nutricional con Claude. La API key vive solo en el Worker
-// (secreto ANTHROPIC_API_KEY); el cliente nunca la ve.
+// Lectura de la tabla nutricional con IA. Por defecto usa Claude con la API key
+// del Worker (secreto ANTHROPIC_API_KEY). Si el usuario manda su propia key
+// (Claude u OpenAI), se usa solo para ese pedido y no se guarda.
 
 import Anthropic from "@anthropic-ai/sdk";
 import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
+import { z } from "zod";
+import type { AiProvider } from "../../shared/api";
 import { LABEL_SYSTEM_PROMPT, type LabelExtraction, LabelExtractionSchema } from "../../shared/label";
 import { ApiError } from "../lib/errors";
 import { L } from "../../shared/i18n";
 
-const DEFAULT_MODEL = "claude-sonnet-5-5";
+const DEFAULT_ANTHROPIC_MODEL = "claude-sonnet-5-5";
+const DEFAULT_OPENAI_MODEL = "gpt-6-luna";
+/** Un JSON de etiqueta ocupa unos cientos de tokens; el resto es margen para razonar. */
+const MAX_OUTPUT_TOKENS = 4000;
+const TIMEOUT_MS = 90_000;
+const USER_TEXT = "Transcribí la información nutricional de esta etiqueta.";
 
 export type LabelMediaType = "image/jpeg" | "image/png" | "image/webp";
 
-export async function readNutritionLabel(
-  env: Pick<Env, "ANTHROPIC_API_KEY" | "ANTHROPIC_MODEL">,
-  image: string,
-  mediaType: LabelMediaType,
-): Promise<LabelExtraction> {
-  const client = new Anthropic({ apiKey: env.ANTHROPIC_API_KEY, maxRetries: 1, timeout: 90_000 });
+export interface LabelReader {
+  provider: AiProvider;
+  apiKey: string;
+  model?: string;
+  /** true si la key es del usuario: los errores de clave se le explican a él. */
+  ownKey: boolean;
+}
+
+const errors = {
+  badKey: () =>
+    new ApiError(422, "label_bad_key", L("Tu API key no funciona. Revisala en Ajustes.", "Your API key doesn't work. Check it in Settings.")),
+  misconfigured: () =>
+    new ApiError(503, "label_misconfigured", L("La lectura con IA no está bien configurada (API key).", "AI reading is misconfigured (API key).")),
+  rateLimited: () =>
+    new ApiError(429, "label_rate_limited", L("La IA está saturada. Probá de nuevo en un rato.", "The AI is busy. Try again in a while.")),
+  badImage: () =>
+    new ApiError(422, "label_bad_image", L("No se pudo procesar la foto. Probá con otra.", "The photo couldn't be processed. Try another one.")),
+  timeout: () => new ApiError(504, "label_timeout", L("La IA tardó demasiado. Probá de nuevo.", "The AI took too long. Try again.")),
+  failed: () =>
+    new ApiError(502, "label_failed", L("La IA no respondió bien. Probá de nuevo o cargalo a mano.", "The AI didn't respond properly. Try again or enter it manually.")),
+  refused: () =>
+    new ApiError(422, "label_refused", L("No se pudo leer esta foto. Probá con otra o cargalo a mano.", "This photo couldn't be read. Try another one or enter it manually.")),
+  unreadable: () =>
+    new ApiError(502, "label_unreadable", L("No pude leer los valores. Probá de nuevo o cargalo a mano.", "I couldn't read the values. Try again or enter them manually.")),
+};
+
+export function readNutritionLabel(reader: LabelReader, image: string, mediaType: LabelMediaType): Promise<LabelExtraction> {
+  return reader.provider === "openai" ? readWithOpenAI(reader, image, mediaType) : readWithClaude(reader, image, mediaType);
+}
+
+async function readWithClaude(reader: LabelReader, image: string, mediaType: LabelMediaType): Promise<LabelExtraction> {
+  const client = new Anthropic({ apiKey: reader.apiKey, maxRetries: 1, timeout: TIMEOUT_MS });
 
   let response;
   try {
     response = await client.beta.messages.parse({
-      model: env.ANTHROPIC_MODEL || DEFAULT_MODEL,
-      max_tokens: 16000,
+      model: reader.model || DEFAULT_ANTHROPIC_MODEL,
+      max_tokens: MAX_OUTPUT_TOKENS,
       // Si el modelo declina por política, la API reintenta con el modelo de respaldo recomendado.
       betas: ["server-side-fallback-2026-07-01"],
       fallbacks: "default",
@@ -33,35 +67,98 @@ export async function readNutritionLabel(
           role: "user",
           content: [
             { type: "image", source: { type: "base64", media_type: mediaType, data: image } },
-            { type: "text", text: "Transcribí la información nutricional de esta etiqueta." },
+            { type: "text", text: USER_TEXT },
           ],
         },
       ],
     });
   } catch (error) {
     if (error instanceof Anthropic.AuthenticationError || error instanceof Anthropic.PermissionDeniedError) {
-      throw new ApiError(503, "label_misconfigured", L("La lectura con IA no está bien configurada (API key).", "AI reading is misconfigured (API key)."));
+      throw reader.ownKey ? errors.badKey() : errors.misconfigured();
     }
-    if (error instanceof Anthropic.RateLimitError) {
-      throw new ApiError(429, "label_rate_limited", L("La IA está saturada. Probá de nuevo en un rato.", "The AI is busy. Try again in a while."));
-    }
-    if (error instanceof Anthropic.BadRequestError) {
-      throw new ApiError(422, "label_bad_image", L("No se pudo procesar la foto. Probá con otra.", "The photo couldn't be processed. Try another one."));
-    }
-    if (error instanceof Anthropic.APIConnectionError) {
-      throw new ApiError(504, "label_timeout", L("La IA tardó demasiado. Probá de nuevo.", "The AI took too long. Try again."));
-    }
-    if (error instanceof Anthropic.APIError) {
-      throw new ApiError(502, "label_failed", L("La IA no respondió bien. Probá de nuevo o cargalo a mano.", "The AI didn't respond properly. Try again or enter it manually."));
-    }
+    if (error instanceof Anthropic.RateLimitError) throw errors.rateLimited();
+    if (error instanceof Anthropic.BadRequestError) throw errors.badImage();
+    if (error instanceof Anthropic.APIConnectionError) throw errors.timeout();
+    if (error instanceof Anthropic.APIError) throw errors.failed();
     throw error;
   }
 
-  if (response.stop_reason === "refusal") {
-    throw new ApiError(422, "label_refused", L("No se pudo leer esta foto. Probá con otra o cargalo a mano.", "This photo couldn't be read. Try another one or enter it manually."));
-  }
-  if (!response.parsed_output) {
-    throw new ApiError(502, "label_unreadable", L("No pude leer los valores. Probá de nuevo o cargalo a mano.", "I couldn't read the values. Try again or enter them manually."));
-  }
+  if (response.stop_reason === "refusal") throw errors.refused();
+  if (!response.parsed_output) throw errors.unreadable();
   return response.parsed_output;
+}
+
+/** Esquema JSON de la extracción, en la forma estricta que pide OpenAI. */
+export function labelJsonSchema(): Record<string, unknown> {
+  const { $schema: _ignored, ...schema } = z.toJSONSchema(LabelExtractionSchema) as Record<string, unknown>;
+  return schema;
+}
+
+/** Cuerpo del pedido a la Responses API de OpenAI. */
+export function openAiRequestBody(model: string, image: string, mediaType: LabelMediaType): Record<string, unknown> {
+  return {
+    model,
+    instructions: LABEL_SYSTEM_PROMPT,
+    input: [
+      {
+        role: "user",
+        content: [
+          { type: "input_image", image_url: `data:${mediaType};base64,${image}` },
+          { type: "input_text", text: USER_TEXT },
+        ],
+      },
+    ],
+    text: { format: { type: "json_schema", name: "nutrition_label", strict: true, schema: labelJsonSchema() } },
+    max_output_tokens: MAX_OUTPUT_TOKENS,
+    store: false,
+  };
+}
+
+/** Saca el texto (o la negativa) de una respuesta de la Responses API. */
+export function openAiOutput(body: unknown): { text: string | null; refused: boolean } {
+  const items = (body as { output?: unknown })?.output;
+  let text = "";
+  let refused = false;
+  if (Array.isArray(items)) {
+    for (const item of items as { type?: string; content?: { type?: string; text?: string }[] }[]) {
+      if (item?.type !== "message" || !Array.isArray(item.content)) continue;
+      for (const part of item.content) {
+        if (part?.type === "output_text" && typeof part.text === "string") text += part.text;
+        if (part?.type === "refusal") refused = true;
+      }
+    }
+  }
+  return { text: text || null, refused };
+}
+
+async function readWithOpenAI(reader: LabelReader, image: string, mediaType: LabelMediaType): Promise<LabelExtraction> {
+  let res: Response;
+  try {
+    res = await fetch("https://api.openai.com/v1/responses", {
+      method: "POST",
+      headers: { authorization: `Bearer ${reader.apiKey}`, "content-type": "application/json" },
+      body: JSON.stringify(openAiRequestBody(reader.model || DEFAULT_OPENAI_MODEL, image, mediaType)),
+      signal: AbortSignal.timeout(TIMEOUT_MS),
+    });
+  } catch {
+    throw errors.timeout();
+  }
+
+  if (res.status === 401 || res.status === 403) throw reader.ownKey ? errors.badKey() : errors.misconfigured();
+  if (res.status === 429) throw errors.rateLimited();
+  if (res.status === 400 || res.status === 413 || res.status === 422) throw errors.badImage();
+  if (!res.ok) throw errors.failed();
+
+  const { text, refused } = openAiOutput(await res.json().catch(() => null));
+  if (refused) throw errors.refused();
+  if (!text) throw errors.unreadable();
+  let json: unknown;
+  try {
+    json = JSON.parse(text);
+  } catch {
+    throw errors.unreadable();
+  }
+  const parsed = LabelExtractionSchema.safeParse(json);
+  if (!parsed.success) throw errors.unreadable();
+  return parsed.data;
 }
