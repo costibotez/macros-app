@@ -19,6 +19,8 @@ cleanupOutdatedCaches();
 // Excepción: la raíz "limpia" sin sesión en este dispositivo se le pide al servidor,
 // que ahí muestra la presentación. Con sesión, la app abre al instante como siempre.
 const appShell = createHandlerBoundToURL("/index.html");
+/** Direcciones donde el servidor muestra la presentación a quien no tiene sesión. */
+const LANDING_PATHS = new Set(["/", "/es", "/es/", "/en", "/en/"]);
 
 async function hasSession(): Promise<boolean> {
   try {
@@ -32,7 +34,7 @@ registerRoute(
   new NavigationRoute(
     async (options) => {
       const { url, request } = options;
-      if (url.pathname === "/" && url.search === "" && !(await hasSession())) {
+      if (LANDING_PATHS.has(url.pathname) && url.search === "" && !(await hasSession())) {
         try {
           const fresh = await fetch(request);
           if (fresh.ok) return fresh;

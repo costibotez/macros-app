@@ -78,7 +78,7 @@ app.onError((err, c) => {
   return c.json<ApiErrorBody>({ error: { code: "internal", message: "Algo salió mal. Probá de nuevo." } }, 500);
 });
 
-const LANDING_PATH = "/landing/";
+const LANDING_PATHS = { es: "/landing/", en: "/landing/en/" } as const;
 
 export default {
   async fetch(request, env, ctx) {
@@ -91,6 +91,7 @@ export default {
         search: url.search,
         isNavigation: isNavigationRequest(request),
         hasSession: hasSessionCookie(request),
+        acceptLanguage: request.headers.get("accept-language") ?? "",
       },
       { canonicalHost: String(env.CANONICAL_HOST ?? ""), landing: String(env.LANDING) === "1" },
     );
@@ -102,12 +103,13 @@ export default {
     }
     if (decision.kind === "api") return app.fetch(request, env, ctx);
     if (decision.kind === "landing") {
-      const page = await env.ASSETS.fetch(new Request(new URL(LANDING_PATH, url), { headers: request.headers }));
+      const page = await env.ASSETS.fetch(new Request(new URL(LANDING_PATHS[decision.lang], url), { headers: request.headers }));
       if (page.ok) {
-        // Depende de si hay sesión: que no la guarde ningún caché compartido.
+        // Depende de si hay sesión y del idioma del navegador: que no la guarde ningún caché compartido.
         const headers = new Headers(page.headers);
         headers.set("cache-control", "private, no-cache");
-        headers.append("vary", "Cookie");
+        headers.append("vary", "Cookie, Accept-Language");
+        headers.set("content-language", decision.lang);
         return new Response(page.body, { status: 200, headers });
       }
     }

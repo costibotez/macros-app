@@ -12,6 +12,16 @@ export const SW_LANG_CACHE = "prefs-v1";
 export const SW_LANG_URL = "/__prefs/lang";
 
 function initialLang(): Lang {
+  // La presentación manda el idioma en el enlace (?lang=en): gana sobre lo guardado.
+  try {
+    const fromUrl = new URLSearchParams(window.location.search).get("lang");
+    if (isLang(fromUrl)) {
+      localStorage.setItem(STORAGE_KEY, fromUrl);
+      return fromUrl;
+    }
+  } catch {
+    // Sin URL o sin almacenamiento: seguimos con lo guardado o el navegador.
+  }
   try {
     const saved = localStorage.getItem(STORAGE_KEY);
     if (isLang(saved)) return saved;

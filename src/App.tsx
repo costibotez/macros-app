@@ -126,10 +126,13 @@ const aroundNav: AroundNavHandler = (navigate, to, options) => {
     return;
   }
   document.documentElement.style.setProperty("--nav-dir", next > from ? "1" : "-1");
-  document.startViewTransition(() => {
+  const transition = document.startViewTransition(() => {
     flushSync(() => navigate(to, options));
     window.scrollTo(0, 0);
   });
+  // Si otra navegación la interrumpe, el navegador rechaza estas promesas: no es un error.
+  transition.ready.catch(() => {});
+  transition.finished.catch(() => {});
 };
 
 /** Si el teléfono cambia de zona horaria (viaje), se actualiza sola. */

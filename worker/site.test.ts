@@ -14,7 +14,18 @@ const visit = (over: Partial<SiteRequest> = {}): SiteRequest => ({
 
 describe("qué se muestra en cada pedido", () => {
   it("muestra la presentación en la raíz a quien no tiene sesión", () => {
-    expect(decideSite(visit(), config)).toEqual({ kind: "landing" });
+    expect(decideSite(visit(), config)).toEqual({ kind: "landing", lang: "es" });
+  });
+
+  it("en la raíz elige el idioma del navegador; /es y /en lo fijan", () => {
+    expect(decideSite(visit({ acceptLanguage: "en-US,en;q=0.9" }), config)).toEqual({ kind: "landing", lang: "en" });
+    expect(decideSite(visit({ acceptLanguage: "es-AR,es;q=0.9,en;q=0.8" }), config)).toEqual({ kind: "landing", lang: "es" });
+    expect(decideSite(visit({ acceptLanguage: "pt-BR,pt;q=0.9" }), config)).toEqual({ kind: "landing", lang: "en" });
+    expect(decideSite(visit({ acceptLanguage: "" }), config)).toEqual({ kind: "landing", lang: "es" });
+    expect(decideSite(visit({ pathname: "/en", acceptLanguage: "es-AR" }), config)).toEqual({ kind: "landing", lang: "en" });
+    expect(decideSite(visit({ pathname: "/es", acceptLanguage: "en-US" }), config)).toEqual({ kind: "landing", lang: "es" });
+    expect(decideSite(visit({ pathname: "/en/", acceptLanguage: "" }), config)).toEqual({ kind: "landing", lang: "en" });
+    expect(decideSite(visit({ pathname: "/en", hasSession: true }), config)).toEqual({ kind: "assets" });
   });
 
   it("con sesión, o con la presentación apagada, va la app", () => {

@@ -11,6 +11,9 @@
 <meta name="theme-color" content="#f1f2ec" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#08090a" media="(prefers-color-scheme: dark)">
 <link rel="canonical" href="https://macrosapp.site/">
+<link rel="alternate" hreflang="es" href="https://macrosapp.site/">
+<link rel="alternate" hreflang="en" href="https://macrosapp.site/en">
+<link rel="alternate" hreflang="x-default" href="https://macrosapp.site/">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <style>
   :root {
@@ -47,6 +50,7 @@
   .top a.link { font-size: 15px; font-weight: 600; text-decoration: none; color: var(--ink-2); }
   .top a.link:hover { color: var(--ink); }
   .toplinks { display: flex; align-items: center; gap: 18px; }
+  @media (max-width: 420px) { .hide-sm { display: none; } }
   .top a.link.strong { color: var(--ink); background: var(--surface); border: 1px solid var(--border); padding: 8px 16px; border-radius: 999px; }
   .price { margin: 14px auto 0; font-size: 14.5px; color: var(--ink-2); }
 
@@ -100,10 +104,11 @@
 <body>
 <div class="wrap">
   <header class="top">
-    <a class="brand" href="/"><svg viewBox="0 0 512 512" aria-hidden="true"><rect width="512" height="512" rx="112" fill="#0b0b0b"/><g fill="none" stroke-width="56" stroke-linecap="round" transform="rotate(-90 256 256)"><circle cx="256" cy="256" r="150" stroke="#3987e5" stroke-dasharray="230 712.48"/><circle cx="256" cy="256" r="150" stroke="#d95926" stroke-dasharray="230 712.48" stroke-dashoffset="-314.16"/><circle cx="256" cy="256" r="150" stroke="#199e70" stroke-dasharray="230 712.48" stroke-dashoffset="-628.32"/></g></svg>Macros</a>
+    <a class="brand" href="/es"><svg viewBox="0 0 512 512" aria-hidden="true"><rect width="512" height="512" rx="112" fill="#0b0b0b"/><g fill="none" stroke-width="56" stroke-linecap="round" transform="rotate(-90 256 256)"><circle cx="256" cy="256" r="150" stroke="#3987e5" stroke-dasharray="230 712.48"/><circle cx="256" cy="256" r="150" stroke="#d95926" stroke-dasharray="230 712.48" stroke-dashoffset="-314.16"/><circle cx="256" cy="256" r="150" stroke="#199e70" stroke-dasharray="230 712.48" stroke-dashoffset="-628.32"/></g></svg>Macros</a>
     <nav class="toplinks">
-      <a class="link" href="https://github.com/nachogomezdf/macros-app">GitHub</a>
-      <a class="link strong" href="/entrar">Entrar</a>
+      <a class="link" href="/en" lang="en" hreflang="en">English</a>
+      <a class="link hide-sm" href="https://github.com/nachogomezdf/macros-app">GitHub</a>
+      <a class="link strong" href="/entrar?lang=es">Entrar</a>
     </nav>
   </header>
 
@@ -113,8 +118,8 @@
       <h1>Registrá una comida en un toque.</h1>
       <p class="lead">Macros es una app para llevar calorías, macros y peso desde el teléfono. Se instala desde el navegador, sin tienda de apps, y se paga una sola vez.</p>
       <div class="cta">
-        <a class="btn primary" href="/crear">Crear cuenta · USD 8,79</a>
-        <a class="btn ghost" href="/entrar">Ya tengo cuenta</a>
+        <a class="btn primary" href="/crear?lang=es">Crear cuenta · USD 8,79</a>
+        <a class="btn ghost" href="/entrar?lang=es">Ya tengo cuenta</a>
       </div>
       <p class="price">Un solo pago, sin renovaciones. Incluye 15 lecturas de etiquetas con IA por mes.</p>
 
@@ -157,7 +162,7 @@
         <div class="card">
           <div class="dot"><svg viewBox="0 0 24 24"><path d="M12 4v11M8 11l4 4 4-4M5 20h14"/></svg></div>
           <h3>Tus datos son tuyos</h3>
-          <p>Corre en tu propia cuenta de Cloudflare y exporta todo en JSON cuando quieras. Sin anuncios ni cuentas de terceros.</p>
+          <p>Exportás todo en JSON cuando quieras. Sin anuncios ni venta de datos. Y si preferís tener el control total, el código es abierto para correrla en tu propia cuenta.</p>
         </div>
       </div>
     </section>
