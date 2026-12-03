@@ -19,6 +19,7 @@ import { MealsScreen } from "./screens/MealsScreen";
 import { SettingsScreen } from "./screens/SettingsScreen";
 import { SummaryScreen } from "./screens/SummaryScreen";
 import { WeightScreen } from "./screens/WeightScreen";
+import { setSessionFlag } from "./lib/sessionFlag";
 import { useDesktop } from "./lib/useDesktop";
 
 export function App() {
@@ -38,6 +39,15 @@ export function App() {
   }, [accountLang]);
 
   const desktop = useDesktop();
+
+  // El service worker usa este dato para decidir qué mostrar en "/".
+  // "Sin sesión" manda: puede quedar una copia guardada de los datos aunque la sesión haya vencido.
+  const loggedOut = me.isError && isUnauthorized(me.error);
+  const loggedIn = !loggedOut && me.data != null;
+  useEffect(() => {
+    if (loggedOut) setSessionFlag(false);
+    else if (loggedIn) setSessionFlag(true);
+  }, [loggedIn, loggedOut]);
 
   if (me.isError && isUnauthorized(me.error)) return <AuthScreen />;
   if (!me.data) {

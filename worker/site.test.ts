@@ -59,10 +59,12 @@ describe("qué se muestra en cada pedido", () => {
 });
 
 describe("lectura del pedido", () => {
-  it("reconoce la carga de una página", () => {
-    expect(isNavigationRequest(new Request("https://x.test/", { headers: { "sec-fetch-mode": "navigate" } }))).toBe(true);
-    expect(isNavigationRequest(new Request("https://x.test/a.js", { headers: { "sec-fetch-mode": "no-cors" } }))).toBe(false);
-    expect(isNavigationRequest(new Request("https://x.test/", { headers: { accept: "text/html,*/*" } }))).toBe(true);
+  it("reconoce la carga de una página por el encabezado Accept", () => {
+    expect(isNavigationRequest(new Request("https://x.test/", { headers: { accept: "text/html,application/xhtml+xml,*/*;q=0.8" } }))).toBe(true);
+    // Aunque un intermediario cambie Sec-Fetch-Mode, sigue siendo una navegación.
+    expect(isNavigationRequest(new Request("https://x.test/", { headers: { accept: "text/html", "sec-fetch-mode": "cors" } }))).toBe(true);
+    expect(isNavigationRequest(new Request("https://x.test/a.js", { headers: { accept: "*/*", "sec-fetch-mode": "navigate" } }))).toBe(false);
+    expect(isNavigationRequest(new Request("https://x.test/api/me"))).toBe(false);
     expect(isNavigationRequest(new Request("https://x.test/", { method: "POST", headers: { accept: "text/html" } }))).toBe(false);
   });
 

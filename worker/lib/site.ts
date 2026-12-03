@@ -44,11 +44,14 @@ export function decideSite(req: SiteRequest, config: SiteConfig): SiteDecision {
   return { kind: "assets" };
 }
 
-/** true si el pedido es la carga de una página. */
+/**
+ * true si el pedido es la carga de una página. Se decide por el encabezado Accept:
+ * los navegadores solo piden "text/html" al navegar (scripts, imágenes y llamadas
+ * a la API no lo hacen), y se conserva cuando el service worker reenvía el pedido.
+ * Sec-Fetch-Mode no sirve acá: los intermediarios lo pueden reescribir.
+ */
 export function isNavigationRequest(request: Request): boolean {
   if (request.method !== "GET") return false;
-  const mode = request.headers.get("sec-fetch-mode");
-  if (mode) return mode === "navigate";
   return (request.headers.get("accept") ?? "").includes("text/html");
 }
 

@@ -23,6 +23,7 @@ import type { AiProvider } from "../../shared/api";
 import { setOwnAiKey, useOwnAiKey } from "../lib/aiKey";
 import { api, errorMessage } from "../lib/api";
 import { clearLocalData } from "../lib/cache";
+import { setSessionFlag } from "../lib/sessionFlag";
 import { fmtG, fmtKcal, normalizeText, parseDecimal, toInputValue } from "../lib/format";
 import { useActivateGoal, useDeleteGoal, useFoods, useSaveGoal, useUpdateSettings } from "../lib/queries";
 import { useSession } from "../lib/session";
@@ -215,6 +216,7 @@ export function SettingsScreen() {
               color="var(--critical)"
               onClick={async () => {
                 await api.post("/auth/logout").catch(() => {});
+                setSessionFlag(false);
                 await clearLocalData();
                 window.location.replace("/");
               }}

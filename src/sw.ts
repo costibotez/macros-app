@@ -10,11 +10,41 @@ declare let self: ServiceWorkerGlobalScope & { __WB_MANIFEST: (string | { url: s
 self.skipWaiting();
 self.addEventListener("activate", (event) => event.waitUntil(self.clients.claim()));
 
-precacheAndRoute(self.__WB_MANIFEST);
+// Sin "directoryIndex": si no, "/" se respondería siempre con el index.html guardado
+// y nunca llegaría a la ruta de navegación de más abajo.
+precacheAndRoute(self.__WB_MANIFEST, { directoryIndex: "" });
 cleanupOutdatedCaches();
 
-// Navegación de la SPA → index.html (la API nunca pasa por acá).
-registerRoute(new NavigationRoute(createHandlerBoundToURL("/index.html"), { denylist: [/^\/api\//] }));
+// Navegación de la SPA → index.html guardado (la API nunca pasa por acá).
+// Excepción: la raíz "limpia" sin sesión en este dispositivo se le pide al servidor,
+// que ahí muestra la presentación. Con sesión, la app abre al instante como siempre.
+const appShell = createHandlerBoundToURL("/index.html");
+
+async function hasSession(): Promise<boolean> {
+  try {
+    return (await (await caches.open("prefs-v1")).match("/__prefs/session")) != null;
+  } catch {
+    return true;
+  }
+}
+
+registerRoute(
+  new NavigationRoute(
+    async (options) => {
+      const { url, request } = options;
+      if (url.pathname === "/" && url.search === "" && !(await hasSession())) {
+        try {
+          const fresh = await fetch(request);
+          if (fresh.ok) return fresh;
+        } catch {
+          // Sin conexión: sigue con la app guardada.
+        }
+      }
+      return appShell(options);
+    },
+    { denylist: [/^\/api\//, /^\/landing\//] },
+  ),
+);
 
 // El lector de códigos (.wasm, ~1 MB) se guarda la primera vez que se usa.
 registerRoute(
