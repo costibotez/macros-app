@@ -11,5 +11,5 @@
       "destination": "/index.html"
     }
   ],
-  "buildCommand": "npm run build && if [ \"$VERCEL_ENV\" = production ]; then npm run db:migrate; fi"
+  "buildCommand": "npm run build && npx --no-install esbuild worker/index.ts --bundle --platform=node --format=esm --packages=external --outfile=worker/runtime.mjs && if [ \"$VERCEL_ENV\" = production ]; then npm run db:migrate; fi"
 }
