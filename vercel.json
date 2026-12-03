@@ -6,5 +6,6 @@
       "source": "/((?!api/|assets/|.*\\.).*)",
       "destination": "/index.html"
     }
-  ]
+  ],
+  "buildCommand": "npm run build && if [ \"$VERCEL_ENV\" = production ]; then npm run db:migrate; fi"
 }
