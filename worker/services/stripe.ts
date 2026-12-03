@@ -1,3 +1,4 @@
+import type { RuntimeEnv } from "../types";
 // Compra única con Stripe. El pago se hace en un Payment Link; al volver, la app
 // trae el id de la sesión de Checkout y acá se confirma contra Stripe antes de
 // dejar crear la cuenta. La clave secreta vive solo en el Worker.
@@ -36,7 +37,7 @@ export function sameStripeMode(secretKey: string, sessionId: string): boolean {
 
 /** Trae la sesión de Stripe y devuelve los datos si el pago es válido; si no, null. */
 export async function fetchPaidCheckout(
-  env: Pick<Env, "STRIPE_SECRET_KEY" | "STRIPE_PAYMENT_LINK_ID">,
+  env: Pick<RuntimeEnv, "STRIPE_SECRET_KEY" | "STRIPE_PAYMENT_LINK_ID">,
   sessionId: string,
 ): Promise<CheckoutSession | null> {
   const secret = env.STRIPE_SECRET_KEY;

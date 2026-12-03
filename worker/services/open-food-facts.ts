@@ -1,3 +1,4 @@
+import type { RuntimeEnv } from "../types";
 // Búsqueda por código de barras en Open Food Facts (base abierta y gratuita).
 // Se consulta desde el Worker para poder mandar un User-Agent propio y cachear.
 
@@ -18,7 +19,7 @@ const FIELDS = [
   "serving_quantity_unit",
 ].join(",");
 
-export async function lookupBarcode(env: Pick<Env, "OFF_USER_AGENT">, barcode: string): Promise<FoodDraft | null> {
+export async function lookupBarcode(env: Pick<RuntimeEnv, "OFF_USER_AGENT">, barcode: string): Promise<FoodDraft | null> {
   const url = `https://world.openfoodfacts.org/api/v2/product/${encodeURIComponent(barcode)}.json?fields=${FIELDS}`;
   let response: Response;
   try {
@@ -69,7 +70,7 @@ function cleanBrand(brands: unknown): string | null {
  * vendidos en Argentina y los que tienen las kcal cargadas.
  */
 export async function searchProducts(
-  env: Pick<Env, "OFF_USER_AGENT">,
+  env: Pick<RuntimeEnv, "OFF_USER_AGENT">,
   query: string,
   lang: "es" | "en",
 ): Promise<OffSearchHit[]> {

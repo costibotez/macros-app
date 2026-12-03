@@ -27,7 +27,7 @@ async function assertNotLocked(db: Database, key: string) {
 
 async function registerFailure(db: Database, key: string) {
   const now = Date.now();
-  const expired = sql`${now} - ${schema.loginAttempts.windowStart} > ${ATTEMPT_WINDOW_MS}`;
+  const expired = sql`${now}::bigint - ${schema.loginAttempts.windowStart} > ${ATTEMPT_WINDOW_MS}`;
   await db
     .insert(schema.loginAttempts)
     .values({ key, failures: 1, windowStart: now })

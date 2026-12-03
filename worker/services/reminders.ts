@@ -1,3 +1,4 @@
+import type { RuntimeEnv } from "../types";
 // Recordatorio diario de pesaje (cron cada 15 minutos).
 
 import { and, eq, sql } from "drizzle-orm";
@@ -48,10 +49,10 @@ export async function pushToUser(db: Database, config: VapidConfig, userId: stri
   return { sent, total: subs.length };
 }
 
-export async function sendDueReminders(env: Env, now: Date = new Date()) {
+export async function sendDueReminders(env: RuntimeEnv, now: Date = new Date()) {
   const config = vapidConfig(env);
   if (!config) return;
-  const db = createDb(env.DB);
+  const db = createDb(env.DATABASE_URL);
 
   const candidates = await db
     .select()

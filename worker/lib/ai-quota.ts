@@ -1,3 +1,4 @@
+import type { RuntimeEnv } from "../types";
 // Cupo de lecturas de etiquetas con la API key del servidor.
 // Con API key propia del usuario no hay cupo: el costo corre por su cuenta.
 
@@ -19,7 +20,7 @@ export function unpaidMonthlyLimit(raw: string | undefined): number {
 }
 
 /** Tope mensual que le toca a una cuenta según haya comprado o no. */
-export function monthlyLimitFor(env: Pick<Env, "AI_MONTHLY_FREE" | "AI_MONTHLY_FREE_UNPAID">, paid: boolean): number {
+export function monthlyLimitFor(env: Pick<RuntimeEnv, "AI_MONTHLY_FREE" | "AI_MONTHLY_FREE_UNPAID">, paid: boolean): number {
   return paid ? freeMonthlyLimit(env.AI_MONTHLY_FREE) : unpaidMonthlyLimit(env.AI_MONTHLY_FREE_UNPAID);
 }
 

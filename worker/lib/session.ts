@@ -41,7 +41,7 @@ export async function endSession(c: Context<AppEnv>, db: Database) {
 
 /** Deja la base disponible en el contexto para todas las rutas. */
 export const withDb: MiddlewareHandler<AppEnv> = async (c, next) => {
-  c.set("db", createDb(c.env.DB));
+  c.set("db", createDb(c.env.DATABASE_URL));
   await next();
 };
 

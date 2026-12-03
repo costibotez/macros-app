@@ -1,24 +1,24 @@
-// Esquema de la base (Cloudflare D1 / SQLite). Todas las tablas con datos del
+// Esquema de la base (Neon / PostgreSQL). Todas las tablas con datos del
 // usuario llevan user_id: la app está lista para varios usuarios.
 // Después de cambiar este archivo: `npm run db:generate` y aplicar la migración.
 
 import { sql } from "drizzle-orm";
-import { index, integer, primaryKey, real, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
+import { bigint, boolean, doublePrecision, index, integer, primaryKey, pgTable, text, uniqueIndex } from "drizzle-orm/pg-core";
 import { MEALS } from "../../shared/nutrition";
 
 const timestamps = {
-  createdAt: integer("created_at").notNull(),
-  updatedAt: integer("updated_at").notNull(),
+  createdAt: bigint("created_at", { mode: "number" }).notNull(),
+  updatedAt: bigint("updated_at", { mode: "number" }).notNull(),
 };
 
 const macros = {
-  kcal: real("kcal").notNull(),
-  proteinG: real("protein_g").notNull(),
-  fatG: real("fat_g").notNull(),
-  carbsG: real("carbs_g").notNull(),
+  kcal: doublePrecision("kcal").notNull(),
+  proteinG: doublePrecision("protein_g").notNull(),
+  fatG: doublePrecision("fat_g").notNull(),
+  carbsG: doublePrecision("carbs_g").notNull(),
 };
 
-export const users = sqliteTable("users", {
+export const users = pgTable("users", {
   id: text("id").primaryKey(),
   email: text("email").notNull().unique(),
   passwordHash: text("password_hash").notNull(),
@@ -27,7 +27,7 @@ export const users = sqliteTable("users", {
 });
 
 /** Compras únicas (Stripe). Cada sesión de Checkout sirve para crear una sola cuenta. */
-export const purchases = sqliteTable(
+export const purchases = pgTable(
   "purchases",
   {
     /** Id de la sesión de Checkout de Stripe. */
@@ -38,12 +38,12 @@ export const purchases = sqliteTable(
     email: text("email"),
     amountTotal: integer("amount_total"),
     currency: text("currency"),
-    createdAt: integer("created_at").notNull(),
+    createdAt: bigint("created_at", { mode: "number" }).notNull(),
   },
   (t) => [index("purchases_user_idx").on(t.userId)],
 );
 
-export const sessions = sqliteTable(
+export const sessions = pgTable(
   "sessions",
   {
     /** SHA-256 del token de la cookie (nunca se guarda el token). */
@@ -51,20 +51,20 @@ export const sessions = sqliteTable(
     userId: text("user_id")
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
-    expiresAt: integer("expires_at").notNull(),
-    createdAt: integer("created_at").notNull(),
+    expiresAt: bigint("expires_at", { mode: "number" }).notNull(),
+    createdAt: bigint("created_at", { mode: "number" }).notNull(),
   },
   (t) => [index("sessions_user_idx").on(t.userId)],
 );
 
 /** Intentos fallidos de login por email (freno a la fuerza bruta). */
-export const loginAttempts = sqliteTable("login_attempts", {
+export const loginAttempts = pgTable("login_attempts", {
   key: text("key").primaryKey(),
   failures: integer("failures").notNull(),
-  windowStart: integer("window_start").notNull(),
+  windowStart: bigint("window_start", { mode: "number" }).notNull(),
 });
 
-export const userSettings = sqliteTable("user_settings", {
+export const userSettings = pgTable("user_settings", {
   userId: text("user_id")
     .primaryKey()
     .references(() => users.id, { onDelete: "cascade" }),
@@ -73,14 +73,14 @@ export const userSettings = sqliteTable("user_settings", {
   activeGoalProfileId: text("active_goal_profile_id"),
   weighMode: text("weigh_mode", { enum: ["free", "daily"] }).notNull().default("free"),
   dailySince: text("daily_since"),
-  reminderEnabled: integer("reminder_enabled", { mode: "boolean" }).notNull().default(false),
+  reminderEnabled: boolean("reminder_enabled").notNull().default(false),
   reminderTime: text("reminder_time").notNull().default("08:00"),
   reminderLastSentDate: text("reminder_last_sent_date"),
   language: text("language", { enum: ["es", "en"] }).notNull().default("es"),
-  updatedAt: integer("updated_at").notNull(),
+  updatedAt: bigint("updated_at", { mode: "number" }).notNull(),
 });
 
-export const goalProfiles = sqliteTable(
+export const goalProfiles = pgTable(
   "goal_profiles",
   {
     id: text("id").primaryKey(),
@@ -100,7 +100,7 @@ export const goalProfiles = sqliteTable(
  * perfil o editar el activo). Permite evaluar días pasados contra el objetivo que
  * regía ese día aunque después se pase de mantenimiento a definición.
  */
-export const goalHistory = sqliteTable(
+export const goalHistory = pgTable(
   "goal_history",
   {
     userId: text("user_id")
@@ -114,7 +114,7 @@ export const goalHistory = sqliteTable(
   (t) => [primaryKey({ columns: [t.userId, t.effectiveDate] })],
 );
 
-export const foods = sqliteTable(
+export const foods = pgTable(
   "foods",
   {
     id: text("id").primaryKey(),
@@ -125,17 +125,17 @@ export const foods = sqliteTable(
     brand: text("brand"),
     barcode: text("barcode"),
     basis: text("basis", { enum: ["100g", "serving"] }).notNull(),
-    servingSizeG: real("serving_size_g"),
+    servingSizeG: doublePrecision("serving_size_g"),
     servingLabel: text("serving_label"),
     ...macros,
     /** Última cantidad usada: permite cargarlo de nuevo en un toque. */
-    defaultQuantity: real("default_quantity"),
+    defaultQuantity: doublePrecision("default_quantity"),
     defaultUnit: text("default_unit", { enum: ["g", "serving"] }),
     source: text("source", { enum: ["manual", "label", "off", "generic"] }).notNull().default("manual"),
-    favorite: integer("favorite", { mode: "boolean" }).notNull().default(false),
+    favorite: boolean("favorite").notNull().default(false),
     useCount: integer("use_count").notNull().default(0),
-    lastUsedAt: integer("last_used_at"),
-    archivedAt: integer("archived_at"),
+    lastUsedAt: bigint("last_used_at", { mode: "number" }),
+    archivedAt: bigint("archived_at", { mode: "number" }),
     ...timestamps,
   },
   (t) => [
@@ -146,7 +146,7 @@ export const foods = sqliteTable(
   ],
 );
 
-export const logEntries = sqliteTable(
+export const logEntries = pgTable(
   "log_entries",
   {
     id: text("id").primaryKey(),
@@ -158,7 +158,7 @@ export const logEntries = sqliteTable(
     foodId: text("food_id").references(() => foods.id, { onDelete: "set null" }),
     name: text("name").notNull(),
     brand: text("brand"),
-    quantity: real("quantity").notNull(),
+    quantity: doublePrecision("quantity").notNull(),
     unit: text("unit", { enum: ["g", "serving", "quick"] }).notNull(),
     ...macros,
     ...timestamps,
@@ -166,7 +166,7 @@ export const logEntries = sqliteTable(
   (t) => [index("log_entries_user_date_idx").on(t.userId, t.date)],
 );
 
-export const mealTemplates = sqliteTable(
+export const mealTemplates = pgTable(
   "meal_templates",
   {
     id: text("id").primaryKey(),
@@ -176,13 +176,13 @@ export const mealTemplates = sqliteTable(
     name: text("name").notNull(),
     meal: text("meal", { enum: MEALS }),
     useCount: integer("use_count").notNull().default(0),
-    lastUsedAt: integer("last_used_at"),
+    lastUsedAt: bigint("last_used_at", { mode: "number" }),
     ...timestamps,
   },
   (t) => [index("meal_templates_user_idx").on(t.userId)],
 );
 
-export const mealTemplateItems = sqliteTable(
+export const mealTemplateItems = pgTable(
   "meal_template_items",
   {
     id: text("id").primaryKey(),
@@ -195,7 +195,7 @@ export const mealTemplateItems = sqliteTable(
     foodId: text("food_id").references(() => foods.id, { onDelete: "set null" }),
     name: text("name").notNull(),
     brand: text("brand"),
-    quantity: real("quantity").notNull(),
+    quantity: doublePrecision("quantity").notNull(),
     unit: text("unit", { enum: ["g", "serving", "quick"] }).notNull(),
     ...macros,
     sortOrder: integer("sort_order").notNull().default(0),
@@ -204,7 +204,7 @@ export const mealTemplateItems = sqliteTable(
 );
 
 /** Checks diarios (p. ej. "tomé la creatina"): la fila existe si está marcado. */
-export const dailyChecks = sqliteTable(
+export const dailyChecks = pgTable(
   "daily_checks",
   {
     userId: text("user_id")
@@ -212,12 +212,12 @@ export const dailyChecks = sqliteTable(
       .references(() => users.id, { onDelete: "cascade" }),
     date: text("date").notNull(),
     key: text("key").notNull(),
-    doneAt: integer("done_at").notNull(),
+    doneAt: bigint("done_at", { mode: "number" }).notNull(),
   },
   (t) => [primaryKey({ columns: [t.userId, t.date, t.key] })],
 );
 
-export const weightEntries = sqliteTable(
+export const weightEntries = pgTable(
   "weight_entries",
   {
     id: text("id").primaryKey(),
@@ -225,14 +225,14 @@ export const weightEntries = sqliteTable(
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
     date: text("date").notNull(),
-    weightKg: real("weight_kg").notNull(),
+    weightKg: doublePrecision("weight_kg").notNull(),
     note: text("note"),
     ...timestamps,
   },
   (t) => [uniqueIndex("weight_entries_user_date_uq").on(t.userId, t.date)],
 );
 
-export const pushSubscriptions = sqliteTable(
+export const pushSubscriptions = pgTable(
   "push_subscriptions",
   {
     /** SHA-256 del endpoint. */
@@ -244,14 +244,14 @@ export const pushSubscriptions = sqliteTable(
     p256dh: text("p256dh"),
     auth: text("auth"),
     failures: integer("failures").notNull().default(0),
-    lastSuccessAt: integer("last_success_at"),
-    createdAt: integer("created_at").notNull(),
+    lastSuccessAt: bigint("last_success_at", { mode: "number" }),
+    createdAt: bigint("created_at", { mode: "number" }).notNull(),
   },
   (t) => [index("push_subscriptions_user_idx").on(t.userId)],
 );
 
 /** Lecturas de etiquetas con IA por usuario y día (límite diario de costo). */
-export const aiUsage = sqliteTable(
+export const aiUsage = pgTable(
   "ai_usage",
   {
     userId: text("user_id")

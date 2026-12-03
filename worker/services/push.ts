@@ -1,3 +1,4 @@
+import type { RuntimeEnv } from "../types";
 // Web Push sin dependencias: se manda un push vacío firmado con VAPID (ES256) y
 // el service worker muestra el texto del recordatorio. Al no llevar contenido no
 // hace falta cifrar el payload.
@@ -12,7 +13,7 @@ export interface VapidConfig {
   subject: string;
 }
 
-export function vapidConfig(env: Pick<Env, "VAPID_PUBLIC_KEY" | "VAPID_PRIVATE_KEY" | "VAPID_SUBJECT">): VapidConfig | null {
+export function vapidConfig(env: Pick<RuntimeEnv, "VAPID_PUBLIC_KEY" | "VAPID_PRIVATE_KEY" | "VAPID_SUBJECT">): VapidConfig | null {
   if (!env.VAPID_PUBLIC_KEY || !env.VAPID_PRIVATE_KEY) return null;
   return {
     publicKey: env.VAPID_PUBLIC_KEY,
