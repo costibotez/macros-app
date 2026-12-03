@@ -7,6 +7,8 @@ Corre entera en Cloudflare: Worker (API + archivos), base D1 (SQLite) y un cron 
 
 **[Ver la presentación del proyecto →](https://nachogomezdf.github.io/macros-app/)**
 
+¿No querés instalar nada? Hay una versión hosteada, con pago único, en **[macrosapp.site](https://macrosapp.site)**.
+
 <p>
   <img src="docs/img/comidas-oscuro.jpg" width="230" alt="Pantalla de comidas en modo oscuro">
   <img src="docs/img/resumen.jpg" width="230" alt="Pantalla de resumen con calorías y macros">

@@ -22,6 +22,11 @@
     }
   ],
 
+  // Dominio propio (opcional): descomentá y poné el tuyo. El dominio tiene que
+  // estar en la misma cuenta de Cloudflare.
+  // "routes": [{ "pattern": "tu-dominio.com", "custom_domain": true }],
+  // "workers_dev": true,
+
   // Recordatorio diario de pesaje: revisa cada 15 minutos a quién le toca.
   "triggers": {
     "crons": ["*/15 * * * *"]
