@@ -1,4 +1,5 @@
-import { app } from "../worker/index";
+// @ts-ignore The Vercel build generates this server bundle.
+import { app } from "../worker/runtime.mjs";
 import type { RuntimeEnv } from "../worker/types";
 
 export default {
