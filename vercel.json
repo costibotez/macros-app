@@ -3,6 +3,10 @@
   "outputDirectory": "dist",
   "rewrites": [
     {
+      "source": "/api/:path*",
+      "destination": "/api/dispatch?__macros_route=:path*"
+    },
+    {
       "source": "/((?!api/|assets/|.*\\.).*)",
       "destination": "/index.html"
     }
