@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Macros — comidas, macros y peso</title>
+<meta name="description" content="App para registrar comidas, macros y peso desde el teléfono. Pago único de USD 8,79, sin suscripción. Código abierto.">
+<meta property="og:title" content="Macros — comidas, macros y peso">
+<meta property="og:description" content="App para registrar comidas, macros y peso. Pago único, sin suscripción.">
+<meta property="og:image" content="https://macrosapp.site/landing/img/comidas-oscuro.jpg">
+<meta name="theme-color" content="#f1f2ec" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#08090a" media="(prefers-color-scheme: dark)">
+<link rel="canonical" href="https://macrosapp.site/">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<style>
+  :root {
+    --bg: #f1f2ec; --surface: #ffffff; --raised: #eceee6;
+    --ink: #0c0e0b; --ink-2: #555a50; --border: rgb(12 14 11 / 0.1);
+    --accent: #bdf024; --accent-text: #3f6a00; --accent-soft: rgb(150 205 20 / 0.2);
+    --primary: #0c0e0b; --on-primary: #d3ff52;
+    --protein: #2a78d6; --fat: #e15f2a; --carbs: #009b67;
+    --aurora: rgb(175 232 40 / 0.36);
+    --shadow: 0 24px 60px rgb(12 14 11 / 0.16);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #08090a; --surface: #121415; --raised: #1d2021;
+      --ink: #f4f5f0; --ink-2: #a5a99d; --border: rgb(255 255 255 / 0.1);
+      --accent-text: #c9f545; --accent-soft: rgb(189 240 36 / 0.14);
+      --primary: #c9f545; --on-primary: #0f1503;
+      --aurora: rgb(150 205 20 / 0.16);
+      --shadow: 0 24px 60px rgb(0 0 0 / 0.6);
+    }
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font: 17px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  a { color: inherit; }
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 0 20px; }
+  header.top { display: flex; align-items: center; justify-content: space-between; padding: 20px 0; }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 18px; text-decoration: none; }
+  .brand svg { width: 30px; height: 30px; flex: none; }
+  .top a.link { font-size: 15px; font-weight: 600; text-decoration: none; color: var(--ink-2); }
+  .top a.link:hover { color: var(--ink); }
+  .toplinks { display: flex; align-items: center; gap: 18px; }
+  .top a.link.strong { color: var(--ink); background: var(--surface); border: 1px solid var(--border); padding: 8px 16px; border-radius: 999px; }
+  .price { margin: 14px auto 0; font-size: 14.5px; color: var(--ink-2); }
+
+  .hero { position: relative; padding: 36px 0 24px; text-align: center; }
+  .hero::before {
+    content: ""; position: absolute; inset: -80px 0 auto; height: 420px; z-index: -1;
+    background: radial-gradient(60% 100% at 50% 0%, var(--aurora), transparent 70%);
+  }
+  .eyebrow { font-size: 12px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--accent-text); }
+  h1 { font-size: clamp(36px, 7vw, 64px); line-height: 1.04; letter-spacing: -0.03em; margin: 14px auto 16px; max-width: 14ch; text-wrap: balance; }
+  .lead { color: var(--ink-2); max-width: 54ch; margin: 0 auto 26px; text-wrap: pretty; }
+  .cta { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+  .btn { display: inline-flex; align-items: center; gap: 8px; padding: 13px 22px; border-radius: 999px; font-weight: 700; font-size: 16px; text-decoration: none; }
+  .btn.primary { background: var(--primary); color: var(--on-primary); }
+  .btn.ghost { background: var(--surface); border: 1px solid var(--border); }
+  .btn:focus-visible, a:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+
+  .phones { display: flex; justify-content: center; align-items: flex-end; gap: 22px; margin: 48px auto 0; padding-bottom: 8px; }
+  .phone { width: 250px; flex: none; border-radius: 38px; padding: 8px; background: #0b0b0b; box-shadow: var(--shadow); }
+  .phone img { display: block; width: 100%; height: auto; border-radius: 31px; }
+  .phone.side { width: 215px; opacity: 0.96; }
+  @media (max-width: 760px) {
+    .phones { justify-content: flex-start; overflow-x: auto; scroll-snap-type: x mandatory; margin-inline: -20px; padding: 0 20px 24px; }
+    .phone, .phone.side { width: 230px; scroll-snap-align: center; }
+    .phone.main { order: -1; }
+  }
+
+  section { padding: 64px 0 0; }
+  h2 { font-size: clamp(26px, 4vw, 36px); letter-spacing: -0.02em; line-height: 1.15; margin: 0 0 8px; }
+  .sub { color: var(--ink-2); margin: 0 0 28px; max-width: 60ch; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 22px; padding: 22px; }
+  .card h3 { margin: 12px 0 6px; font-size: 18px; letter-spacing: -0.01em; }
+  .card p { margin: 0; color: var(--ink-2); font-size: 15.5px; }
+  .dot { width: 36px; height: 36px; border-radius: 11px; background: var(--accent-soft); display: grid; place-items: center; color: var(--accent-text); }
+  .dot svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+
+  .stack { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 0 28px; padding: 0; margin: 0; list-style: none; }
+  .stack li { padding: 14px 0; border-top: 1px solid var(--border); }
+  .stack b { display: block; font-size: 15px; }
+  .stack span { color: var(--ink-2); font-size: 15px; }
+
+  .note { background: var(--raised); border-radius: 22px; padding: 24px; display: grid; gap: 6px; }
+  .note p { margin: 0; color: var(--ink-2); }
+  .note p b { color: var(--ink); }
+
+  footer { margin-top: 64px; padding: 26px 0 40px; border-top: 1px solid var(--border); color: var(--ink-2); font-size: 14.5px; display: flex; gap: 8px 24px; flex-wrap: wrap; justify-content: space-between; }
+  footer a { text-underline-offset: 3px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <a class="brand" href="/"><svg viewBox="0 0 512 512" aria-hidden="true"><rect width="512" height="512" rx="112" fill="#0b0b0b"/><g fill="none" stroke-width="56" stroke-linecap="round" transform="rotate(-90 256 256)"><circle cx="256" cy="256" r="150" stroke="#3987e5" stroke-dasharray="230 712.48"/><circle cx="256" cy="256" r="150" stroke="#d95926" stroke-dasharray="230 712.48" stroke-dashoffset="-314.16"/><circle cx="256" cy="256" r="150" stroke="#199e70" stroke-dasharray="230 712.48" stroke-dashoffset="-628.32"/></g></svg>Macros</a>
+    <nav class="toplinks">
+      <a class="link" href="https://github.com/nachogomezdf/macros-app">GitHub</a>
+      <a class="link strong" href="/entrar">Entrar</a>
+    </nav>
+  </header>
+
+  <main>
+    <div class="hero">
+      <div class="eyebrow">Pago único · sin suscripción</div>
+      <h1>Registrá una comida en un toque.</h1>
+      <p class="lead">Macros es una app para llevar calorías, macros y peso desde el teléfono. Se instala desde el navegador, sin tienda de apps, y se paga una sola vez.</p>
+      <div class="cta">
+        <a class="btn primary" href="/crear">Crear cuenta · USD 8,79</a>
+        <a class="btn ghost" href="/entrar">Ya tengo cuenta</a>
+      </div>
+      <p class="price">Un solo pago, sin renovaciones. Incluye 15 lecturas de etiquetas con IA por mes.</p>
+
+      <div class="phones">
+        <div class="phone side"><img src="/landing/img/resumen.jpg" width="860" height="1864" loading="lazy" alt="Pantalla de resumen: anillo con 538 kcal restantes y barras de proteína, grasa y carbohidratos."></div>
+        <div class="phone main"><img src="/landing/img/comidas-oscuro.jpg" width="860" height="1864" alt="Pantalla de comidas en modo oscuro: calorías restantes, macros del día y lo cargado en desayuno y almuerzo."></div>
+        <div class="phone side"><img src="/landing/img/peso.jpg" width="860" height="1864" loading="lazy" alt="Pantalla de peso: último pesaje, media semanal, gráfico de tendencia y mantenimiento real estimado."></div>
+      </div>
+    </div>
+
+    <section>
+      <h2>Qué hace</h2>
+      <p class="sub">Pensada para que cargar lo que comiste lleve segundos, no minutos.</p>
+      <div class="grid">
+        <div class="card">
+          <div class="dot"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></div>
+          <h3>Carga en un toque</h3>
+          <p>Cada alimento recuerda la última cantidad. Guardás comidas enteras, copiás un día a otro o hacés una carga rápida solo con las calorías.</p>
+        </div>
+        <div class="card">
+          <div class="dot"><svg viewBox="0 0 24 24"><path d="M4 6v12M8 6v12M12 6v12M16 6v12M20 6v12"/></svg></div>
+          <h3>Código de barras</h3>
+          <p>Escaneás con la cámara y busca el producto en Open Food Facts. Lo que elegís queda guardado como alimento tuyo.</p>
+        </div>
+        <div class="card">
+          <div class="dot"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="14" rx="3"/><circle cx="12" cy="13" r="3.5"/><path d="M8 6l1.5-2h5L16 6"/></svg></div>
+          <h3>Foto de la etiqueta</h3>
+          <p>Si el producto no está, le sacás una foto a la tabla nutricional y la IA lee calorías y macros. Confirmás o corregís antes de guardar.</p>
+        </div>
+        <div class="card">
+          <div class="dot"><svg viewBox="0 0 24 24"><path d="M4 7c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3zM4 7v10c0 1.700 3.600 3 8 3s8-1.300 8-3V7M4 12c0 1.700 3.600 3 8 3s8-1.300 8-3"/></svg></div>
+          <h3>Alimentos sin conexión</h3>
+          <p>Unos 320 alimentos genéricos con valores del USDA vienen con la app, en español e inglés, y aparecen aunque no tengas señal.</p>
+        </div>
+        <div class="card">
+          <div class="dot"><svg viewBox="0 0 24 24"><path d="M4 18l5-6 4 3 7-9"/></svg></div>
+          <h3>Peso y mantenimiento real</h3>
+          <p>Media semanal contra la anterior, gráfico de tendencia y una estimación de cuántas calorías gastás de verdad, calculada con tus datos.</p>
+        </div>
+        <div class="card">
+          <div class="dot"><svg viewBox="0 0 24 24"><path d="M12 4v11M8 11l4 4 4-4M5 20h14"/></svg></div>
+          <h3>Tus datos son tuyos</h3>
+          <p>Corre en tu propia cuenta de Cloudflare y exporta todo en JSON cuando quieras. Sin anuncios ni cuentas de terceros.</p>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h2>Cómo está hecha</h2>
+      <p class="sub">Una PWA completa que corre entera en Cloudflare, dentro del plan gratuito para uso personal.</p>
+      <ul class="stack">
+        <li><b>Interfaz</b><span>React 19, Tailwind 4, modo claro y oscuro</span></li>
+        <li><b>API</b><span>Hono sobre Cloudflare Workers, validada con Zod</span></li>
+        <li><b>Datos</b><span>D1 (SQLite) con Drizzle y migraciones</span></li>
+        <li><b>Instalable</b><span>Service worker propio, copia local para abrir rápido</span></li>
+        <li><b>Recordatorios</b><span>Web Push con un cron cada 15 minutos</span></li>
+        <li><b>IA</b><span>API de Claude en el servidor para leer etiquetas</span></li>
+        <li><b>Idiomas</b><span>Español e inglés, también en los errores del servidor</span></li>
+        <li><b>Calidad</b><span>TypeScript estricto y tests con Vitest</span></li>
+      </ul>
+    </section>
+
+    <section>
+      <div class="note">
+        <p><b>Dos formas de usarla.</b> Acá mismo, con un pago único de USD 8,79 y sin configurar nada. O gratis, desplegándola en tu propia cuenta de Cloudflare <a href="https://github.com/nachogomezdf/macros-app#desarrollo-local">siguiendo el README</a>: el código es abierto, con licencia MIT.</p>
+        <p>Es un proyecto personal, sin soporte garantizado. Está pensada para el teléfono y también anda en la computadora.</p>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <span>Hecha por <a href="https://github.com/nachogomezdf">nachogomezdf</a> · Licencia MIT</span>
+    <span>Datos de alimentos: <a href="https://world.openfoodfacts.org">Open Food Facts</a> (ODbL) y <a href="https://fdc.nal.usda.gov">USDA FoodData Central</a></span>
+  </footer>
+</div>
+</body>
+</html>

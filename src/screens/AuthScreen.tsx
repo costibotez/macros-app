@@ -40,7 +40,8 @@ export function AuthScreen() {
   const qc = useQueryClient();
   const lang = useLang();
   const [checkoutId, setCheckoutId] = useState<string | null>(takeCheckoutId);
-  const [mode, setMode] = useState<"login" | "signup">(checkoutId ? "signup" : "login");
+  // La presentación manda a /crear o /entrar según el botón.
+  const [mode, setMode] = useState<"login" | "signup">(checkoutId || window.location.pathname.startsWith("/crear") ? "signup" : "login");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [signupCode, setSignupCode] = useState("");

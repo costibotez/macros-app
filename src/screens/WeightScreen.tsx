@@ -38,6 +38,7 @@ import { useDeleteWeight, useRange, useSaveGoal, useSaveWeight, useWeights } fro
 import { tr } from "../lib/i18n";
 import { usePrimaryAction } from "../lib/primaryAction";
 import { useSession, useToday } from "../lib/session";
+import { useDesktop, Wrap } from "../lib/useDesktop";
 
 const RANGES = [
   { value: "1M", label: () => "1M", days: 30 },
@@ -87,6 +88,7 @@ const NOTE_PRESETS = (): string[] => [
 type RangeKey = (typeof RANGES)[number]["value"];
 
 export function WeightScreen() {
+  const desktop = useDesktop();
   const { settings } = useSession();
   const today = useToday();
   const weights = useWeights();
@@ -178,7 +180,8 @@ export function WeightScreen() {
             </EmptyState>
           </Card>
         ) : (
-          <div className="stagger space-y-3">
+          <div className={desktop ? "grid grid-cols-[minmax(0,1fr)_minmax(0,22rem)] items-start gap-5" : "stagger space-y-3"}>
+            <Wrap on={desktop} className="stagger space-y-3">
             {settings.weighMode === "daily" && !weighedToday && (
               <button
                 type="button"
@@ -235,9 +238,10 @@ export function WeightScreen() {
             </Card>
 
             <MaintenanceCard estimate={estimate} onApply={() => setApplyOpen(true)} />
+            </Wrap>
 
             <section aria-label={tr("Semanas", "Weeks")} className="space-y-2.5">
-              <h2 className="px-1 pt-3 font-display text-xl font-bold">{tr("Por semana", "By week")}</h2>
+              <h2 className={`px-1 font-display text-xl font-bold ${desktop ? "" : "pt-3"}`}>{tr("Por semana", "By week")}</h2>
               {weeks.slice(0, 26).map((w) => (
                 <WeekRow key={w.start} week={w} today={today} onDay={(date) => setEditing({ date })} />
               ))}

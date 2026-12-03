@@ -5,14 +5,14 @@ Corre entera en Cloudflare: Worker (API + archivos), base D1 (SQLite) y un cron 
 
 > **English:** Macros is a personal, installable web app (PWA) for logging meals, macros and body weight. It runs entirely on Cloudflare (Worker + D1). The interface is available in Spanish and English; this README is in Spanish.
 
-**[Ver la presentación del proyecto →](https://nachogomezdf.github.io/macros-app/)**
+**[Ver la presentación del proyecto →](https://macrosapp.site)**
 
 ¿No querés instalar nada? Hay una versión hosteada, con pago único, en **[macrosapp.site](https://macrosapp.site)**.
 
 <p>
-  <img src="docs/img/comidas-oscuro.jpg" width="230" alt="Pantalla de comidas en modo oscuro">
-  <img src="docs/img/resumen.jpg" width="230" alt="Pantalla de resumen con calorías y macros">
-  <img src="docs/img/peso.jpg" width="230" alt="Pantalla de peso con tendencia y mantenimiento estimado">
+  <img src="public/landing/img/comidas-oscuro.jpg" width="230" alt="Pantalla de comidas en modo oscuro">
+  <img src="public/landing/img/resumen.jpg" width="230" alt="Pantalla de resumen con calorías y macros">
+  <img src="public/landing/img/peso.jpg" width="230" alt="Pantalla de peso con tendencia y mantenimiento estimado">
 </p>
 
 **Estado:** es un proyecto personal. Se publica tal cual, sin soporte ni garantía de mantenimiento. Está diseñada para iPhone; en otros tamaños de pantalla puede verse distinto.
@@ -93,7 +93,7 @@ shared/    lógica pura compartida (macros, objetivos, semanas de peso, mantenim
 worker/    API (Hono + Drizzle sobre D1), auth, IA, Open Food Facts, push y cron
 src/       app (React + Tailwind): pantallas, gráficos, escáner, service worker
 migrations/ SQL de D1
-docs/      página de presentación (GitHub Pages)
+public/landing/  página de presentación (se muestra en "/" con LANDING=1)
 ```
 
 ## Créditos y licencia

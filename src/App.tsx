@@ -19,6 +19,7 @@ import { MealsScreen } from "./screens/MealsScreen";
 import { SettingsScreen } from "./screens/SettingsScreen";
 import { SummaryScreen } from "./screens/SummaryScreen";
 import { WeightScreen } from "./screens/WeightScreen";
+import { useDesktop } from "./lib/useDesktop";
 
 export function App() {
   const me = useMeQuery();
@@ -35,6 +36,8 @@ export function App() {
   useLayoutEffect(() => {
     if (isLang(accountLang) && accountLang !== getLang()) setLang(accountLang);
   }, [accountLang]);
+
+  const desktop = useDesktop();
 
   if (me.isError && isUnauthorized(me.error)) return <AuthScreen />;
   if (!me.data) {
@@ -61,26 +64,36 @@ export function App() {
         <ToastProvider>
           <Router aroundNav={aroundNav}>
             <TimezoneSync />
-            <div className="mx-auto min-h-dvh max-w-lg">
-              <main className="pb-[calc(var(--dock-gap)+var(--dock-h)+2rem)]">
-                <Switch>
-                  <Route path="/" component={MealsScreen} />
-                  <Route path="/resumen" component={SummaryScreen} />
-                  <Route path="/peso" component={WeightScreen} />
-                  <Route path="/ajustes" component={SettingsScreen} />
-                  <Route>
-                    <Redirect to="/" />
-                  </Route>
-                </Switch>
-              </main>
-              <Dock />
-            </div>
+            {desktop ? (
+              // Computadora: menú fijo a la izquierda y contenido ancho.
+              <div className="min-h-dvh pl-64">
+                <Sidebar />
+                <main className="mx-auto max-w-5xl px-4 pb-12">{routes}</main>
+              </div>
+            ) : (
+              <div className="mx-auto min-h-dvh max-w-lg">
+                <main className="pb-[calc(var(--dock-gap)+var(--dock-h)+2rem)]">{routes}</main>
+                <Dock />
+              </div>
+            )}
           </Router>
         </ToastProvider>
       </SessionProvider>
     </Fragment>
   );
 }
+
+const routes = (
+  <Switch>
+    <Route path="/" component={MealsScreen} />
+    <Route path="/resumen" component={SummaryScreen} />
+    <Route path="/peso" component={WeightScreen} />
+    <Route path="/ajustes" component={SettingsScreen} />
+    <Route>
+      <Redirect to="/" />
+    </Route>
+  </Switch>
+);
 
 const TAB_ORDER = ["/", "/resumen", "/peso", "/ajustes"];
 const tabIndex = (path: string) => {
@@ -131,6 +144,54 @@ const TABS: { href: string; label: () => string; icon: ReactNode }[] = [
   { href: "/peso", label: () => tr("Peso", "Weight"), icon: <Scale size={22} strokeWidth={2.2} /> },
   { href: "/ajustes", label: () => tr("Ajustes", "Settings"), icon: <Settings size={22} strokeWidth={2.2} /> },
 ];
+
+/** Menú lateral de la versión de escritorio: mismas secciones y misma acción principal que la barra. */
+function Sidebar() {
+  const [location, navigate] = useLocation();
+  const active = tabIndex(location);
+  const { user } = useSession();
+  const weight = location.startsWith("/peso");
+  return (
+    <aside className="vt-dock fixed inset-y-0 left-0 z-30 flex w-64 flex-col gap-6 border-r border-line px-4 py-6">
+      <Link href="/" className="flex items-center gap-3 px-2">
+        <img src="/favicon.svg" alt="" className="size-9 rounded-xl" />
+        <span className="font-display text-xl font-extrabold tracking-tight">Macros</span>
+      </Link>
+      <button
+        type="button"
+        onClick={() => {
+          if (!runPrimaryAction()) navigate("/?agregar=1");
+        }}
+        className="press inline-flex h-12 items-center justify-center gap-2 rounded-2xl bg-primary px-4 font-semibold text-on-primary"
+      >
+        <Plus size={20} strokeWidth={2.6} />
+        {weight ? tr("Registrar peso", "Log weight") : tr("Agregar comida", "Add food")}
+      </button>
+      <nav aria-label={tr("Secciones", "Sections")}>
+        <ul className="space-y-1">
+          {TABS.map((tab, i) => {
+            const on = i === active;
+            return (
+              <li key={tab.href}>
+                <Link
+                  href={tab.href}
+                  aria-current={on ? "page" : undefined}
+                  className={`flex h-12 items-center gap-3 rounded-2xl px-3 font-semibold transition-colors duration-200 ${
+                    on ? "bg-accent-soft text-accent-text" : "text-ink-2 hover:bg-raised hover:text-ink"
+                  }`}
+                >
+                  {tab.icon}
+                  {tab.label()}
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      </nav>
+      <p className="mt-auto truncate px-2 text-sm text-ink-2">{user.name || user.email}</p>
+    </aside>
+  );
+}
 
 /**
  * Barra flotante: las cuatro secciones en una cápsula de vidrio, con un indicador

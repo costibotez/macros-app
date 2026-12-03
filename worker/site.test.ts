@@ -1,0 +1,75 @@
+import { describe, expect, it } from "vitest";
+import { decideSite, hasSessionCookie, isNavigationRequest, type SiteRequest } from "./lib/site";
+
+const config = { canonicalHost: "macrosapp.site", landing: true };
+const visit = (over: Partial<SiteRequest> = {}): SiteRequest => ({
+  method: "GET",
+  hostname: "macrosapp.site",
+  pathname: "/",
+  search: "",
+  isNavigation: true,
+  hasSession: false,
+  ...over,
+});
+
+describe("qué se muestra en cada pedido", () => {
+  it("muestra la presentación en la raíz a quien no tiene sesión", () => {
+    expect(decideSite(visit(), config)).toEqual({ kind: "landing" });
+  });
+
+  it("con sesión, o con la presentación apagada, va la app", () => {
+    expect(decideSite(visit({ hasSession: true }), config)).toEqual({ kind: "assets" });
+    expect(decideSite(visit(), { ...config, landing: false })).toEqual({ kind: "assets" });
+  });
+
+  it("la vuelta del pago y los accesos directos van a la app aunque no haya sesión", () => {
+    expect(decideSite(visit({ search: "?checkout=cs_live_abc" }), config)).toEqual({ kind: "assets" });
+    expect(decideSite(visit({ search: "?agregar=1" }), config)).toEqual({ kind: "assets" });
+    expect(decideSite(visit({ pathname: "/entrar" }), config)).toEqual({ kind: "assets" });
+    expect(decideSite(visit({ pathname: "/crear" }), config)).toEqual({ kind: "assets" });
+  });
+
+  it("los archivos de la app nunca reciben la presentación", () => {
+    expect(decideSite(visit({ pathname: "/assets/index.js", isNavigation: false }), config)).toEqual({ kind: "assets" });
+    expect(decideSite(visit({ isNavigation: false }), config)).toEqual({ kind: "assets" });
+  });
+
+  it("la API va siempre a la API", () => {
+    expect(decideSite(visit({ pathname: "/api/me", isNavigation: false }), config)).toEqual({ kind: "api" });
+    expect(decideSite(visit({ pathname: "/api/auth/login", method: "POST", isNavigation: false }), config)).toEqual({ kind: "api" });
+  });
+
+  it("www redirige siempre al dominio principal", () => {
+    const www = { hostname: "www.macrosapp.site" };
+    expect(decideSite(visit(www), config)).toEqual({ kind: "redirect", host: "macrosapp.site" });
+    expect(decideSite(visit({ ...www, pathname: "/api/me", isNavigation: false }), config)).toEqual({ kind: "redirect", host: "macrosapp.site" });
+  });
+
+  it("la dirección vieja redirige las páginas pero no corta la API de apps instaladas", () => {
+    const old = { hostname: "macros-app.ejemplo.workers.dev" };
+    expect(decideSite(visit(old), config)).toEqual({ kind: "redirect", host: "macrosapp.site" });
+    expect(decideSite(visit({ ...old, pathname: "/api/me", isNavigation: false }), config)).toEqual({ kind: "api" });
+    expect(decideSite(visit({ ...old, pathname: "/sw.js", isNavigation: false }), config)).toEqual({ kind: "assets" });
+  });
+
+  it("en local o sin dominio configurado no redirige", () => {
+    expect(decideSite(visit({ hostname: "localhost", hasSession: true }), config)).toEqual({ kind: "assets" });
+    expect(decideSite(visit({ hostname: "otra.workers.dev" }), { canonicalHost: "", landing: false })).toEqual({ kind: "assets" });
+  });
+});
+
+describe("lectura del pedido", () => {
+  it("reconoce la carga de una página", () => {
+    expect(isNavigationRequest(new Request("https://x.test/", { headers: { "sec-fetch-mode": "navigate" } }))).toBe(true);
+    expect(isNavigationRequest(new Request("https://x.test/a.js", { headers: { "sec-fetch-mode": "no-cors" } }))).toBe(false);
+    expect(isNavigationRequest(new Request("https://x.test/", { headers: { accept: "text/html,*/*" } }))).toBe(true);
+    expect(isNavigationRequest(new Request("https://x.test/", { method: "POST", headers: { accept: "text/html" } }))).toBe(false);
+  });
+
+  it("detecta la cookie de sesión", () => {
+    expect(hasSessionCookie(new Request("https://x.test/", { headers: { cookie: "a=1; sid=abc" } }))).toBe(true);
+    expect(hasSessionCookie(new Request("https://x.test/", { headers: { cookie: "sid=" } }))).toBe(false);
+    expect(hasSessionCookie(new Request("https://x.test/", { headers: { cookie: "xsid=abc" } }))).toBe(false);
+    expect(hasSessionCookie(new Request("https://x.test/"))).toBe(false);
+  });
+});

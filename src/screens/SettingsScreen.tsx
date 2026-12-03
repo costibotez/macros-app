@@ -28,8 +28,10 @@ import { useActivateGoal, useDeleteGoal, useFoods, useSaveGoal, useUpdateSetting
 import { useSession } from "../lib/session";
 import { locale, setLang, tr, useLang } from "../lib/i18n";
 import { getThemePref, setThemePref, type ThemePref } from "../lib/theme";
+import { useDesktop } from "../lib/useDesktop";
 
 export function SettingsScreen() {
+  const desktop = useDesktop();
   const { user, settings, goalProfiles } = useSession();
   const update = useUpdateSettings();
   const toast = useToast();
@@ -44,7 +46,7 @@ export function SettingsScreen() {
   return (
     <>
       <ScreenHeader eyebrow={tr("Tu cuenta", "Your account")} title={<ScreenTitle>{tr("Ajustes", "Settings")}</ScreenTitle>} />
-      <div className="stagger space-y-6 px-4 pb-4">
+      <div className={desktop ? "stagger columns-2 gap-6 px-4 pb-4 [&>*]:mb-6 [&>*]:break-inside-avoid" : "stagger space-y-6 px-4 pb-4"}>
         <Card className="hero-glow flex items-center gap-3.5 overflow-hidden p-4">
           <span
             aria-hidden

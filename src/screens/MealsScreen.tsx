@@ -40,8 +40,10 @@ import { mealLabel, tr } from "../lib/i18n";
 import { usePrimaryAction } from "../lib/primaryAction";
 import { useCopyDay, useDay, useDeleteEntries, useFoods, useRange, useRestoreEntries, useSetCheck } from "../lib/queries";
 import { useSelectedDate, useSession, useToday } from "../lib/session";
+import { useDesktop, Wrap } from "../lib/useDesktop";
 
 export function MealsScreen() {
+  const desktop = useDesktop();
   const { settings } = useSession();
   const today = useToday();
   const [date, setDate] = useSelectedDate();
@@ -152,7 +154,8 @@ export function MealsScreen() {
         }
       />
 
-      <div className="px-4">
+      <div className={desktop ? "grid grid-cols-[minmax(0,26rem)_minmax(0,1fr)] items-start gap-5 px-4" : "px-4"}>
+        <Wrap on={desktop} className="sticky top-24">
         <div className="pb-3">
           <WeekStrip
             date={date}
@@ -165,9 +168,16 @@ export function MealsScreen() {
             onChange={setDate}
           />
         </div>
+        {desktop && day.data && (
+          <div key={date} className="stagger space-y-3">
+            <DaySummary totals={sumMacros(entries)} goal={day.data.goal} />
+            <DailyChecks date={date} done={day.data.checks ?? []} />
+          </div>
+        )}
+        </Wrap>
 
         {day.isPending ? (
-          <Skeleton heights={[212, 64, 72, 72, 72]} />
+          <Skeleton heights={desktop ? [72, 72, 72, 72] : [212, 64, 72, 72, 72]} />
         ) : day.isError && !day.data ? (
           <Card className="p-5 text-center text-ink-2">{errorMessage(day.error)}</Card>
         ) : (
@@ -176,9 +186,9 @@ export function MealsScreen() {
             className={`space-y-3 ${moved.current ? "day-in" : "stagger"}`}
             style={{ "--dir": dir.current } as CSSProperties}
           >
-            <DaySummary totals={sumMacros(entries)} goal={day.data!.goal} />
+            {!desktop && <DaySummary totals={sumMacros(entries)} goal={day.data!.goal} />}
 
-            <DailyChecks date={date} done={day.data!.checks ?? []} />
+            {!desktop && <DailyChecks date={date} done={day.data!.checks ?? []} />}
 
             {entries.length === 0 && (
               <Card className="p-5">

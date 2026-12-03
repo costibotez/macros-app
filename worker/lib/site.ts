@@ -1,0 +1,58 @@
+// Qué hacer con cada pedido antes de llegar a la API o a los archivos de la app:
+// redirigir al dominio principal, mostrar la página de presentación o seguir.
+
+export interface SiteRequest {
+  method: string;
+  hostname: string;
+  pathname: string;
+  search: string;
+  /** El navegador está cargando una página (no un script, imagen o llamada a la API). */
+  isNavigation: boolean;
+  hasSession: boolean;
+}
+
+export interface SiteConfig {
+  /** Dominio principal, p. ej. "macrosapp.site". Vacío = sin redirecciones. */
+  canonicalHost: string;
+  /** Mostrar la presentación en "/" a quien no tiene sesión. */
+  landing: boolean;
+}
+
+export type SiteDecision = { kind: "redirect"; host: string } | { kind: "landing" } | { kind: "api" } | { kind: "assets" };
+
+export function decideSite(req: SiteRequest, config: SiteConfig): SiteDecision {
+  const canonical = config.canonicalHost.trim().toLowerCase();
+  const host = req.hostname.toLowerCase();
+
+  if (canonical && host !== canonical) {
+    // "www." siempre va al dominio principal.
+    if (host === `www.${canonical}`) return { kind: "redirect", host: canonical };
+    // La dirección vieja (workers.dev) solo se redirige al abrir una página: las apps
+    // ya instaladas desde ahí siguen usando su API sin cortes.
+    if (host.endsWith(".workers.dev") && req.isNavigation && !req.pathname.startsWith("/api/")) {
+      return { kind: "redirect", host: canonical };
+    }
+  }
+
+  if (req.pathname.startsWith("/api/")) return { kind: "api" };
+
+  // La presentación solo en la raíz "limpia": con parámetros (vuelta del pago,
+  // accesos directos) o con sesión, va la app.
+  if (config.landing && req.method === "GET" && req.isNavigation && req.pathname === "/" && req.search === "" && !req.hasSession) {
+    return { kind: "landing" };
+  }
+  return { kind: "assets" };
+}
+
+/** true si el pedido es la carga de una página. */
+export function isNavigationRequest(request: Request): boolean {
+  if (request.method !== "GET") return false;
+  const mode = request.headers.get("sec-fetch-mode");
+  if (mode) return mode === "navigate";
+  return (request.headers.get("accept") ?? "").includes("text/html");
+}
+
+export function hasSessionCookie(request: Request, name = "sid"): boolean {
+  const cookie = request.headers.get("cookie") ?? "";
+  return cookie.split(";").some((part) => part.trim().startsWith(`${name}=`) && part.trim().length > name.length + 1);
+}

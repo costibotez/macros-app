@@ -899,3 +899,26 @@ input::-webkit-inner-spin-button {
 input[type="search"]::-webkit-search-cancel-button {
   -webkit-appearance: none;
 }
+
+/* -------------------------------------------------------------------------
+ * Escritorio (pantallas anchas): solo aplica con <html data-desktop>, que pone
+ * src/lib/useDesktop.tsx. Nada de esto afecta al teléfono.
+ * ---------------------------------------------------------------------- */
+
+/* Las hojas dejan de salir desde abajo y pasan a ser ventanas centradas. */
+:root[data-desktop] dialog.sheet,
+:root[data-desktop] .sheet-ghost > .sheet {
+  margin: auto;
+  max-height: min(88dvh, 54rem);
+  border-radius: 1.875rem;
+  box-shadow:
+    inset 0 1px 0 var(--glass-edge),
+    0 30px 80px -30px rgb(0 0 0 / 0.55);
+}
+:root[data-desktop] dialog.sheet.full,
+:root[data-desktop] .sheet-ghost > .sheet.full {
+  height: min(88dvh, 54rem);
+}
+:root[data-desktop] .sheet-grabber {
+  display: none;
+}

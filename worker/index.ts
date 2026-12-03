@@ -7,6 +7,7 @@ import { HTTPException } from "hono/http-exception";
 import type { ApiErrorBody } from "../shared/api";
 import { ApiError } from "./lib/errors";
 import { requireUser, withDb } from "./lib/session";
+import { decideSite, hasSessionCookie, isNavigationRequest } from "./lib/site";
 import { authRoutes } from "./routes/auth";
 import { foodRoutes } from "./routes/foods";
 import { exportRoutes, labelRoutes, offRoutes, pushRoutes } from "./routes/integrations";
@@ -77,8 +78,41 @@ app.onError((err, c) => {
   return c.json<ApiErrorBody>({ error: { code: "internal", message: "Algo salió mal. Probá de nuevo." } }, 500);
 });
 
+const LANDING_PATH = "/landing/";
+
 export default {
-  fetch: app.fetch,
+  async fetch(request, env, ctx) {
+    const url = new URL(request.url);
+    const decision = decideSite(
+      {
+        method: request.method,
+        hostname: url.hostname,
+        pathname: url.pathname,
+        search: url.search,
+        isNavigation: isNavigationRequest(request),
+        hasSession: hasSessionCookie(request),
+      },
+      { canonicalHost: String(env.CANONICAL_HOST ?? ""), landing: String(env.LANDING) === "1" },
+    );
+    if (decision.kind === "redirect") {
+      url.hostname = decision.host;
+      url.protocol = "https:";
+      url.port = "";
+      return Response.redirect(url.toString(), 301);
+    }
+    if (decision.kind === "api") return app.fetch(request, env, ctx);
+    if (decision.kind === "landing") {
+      const page = await env.ASSETS.fetch(new Request(new URL(LANDING_PATH, url), { headers: request.headers }));
+      if (page.ok) {
+        // Depende de si hay sesión: que no la guarde ningún caché compartido.
+        const headers = new Headers(page.headers);
+        headers.set("cache-control", "private, no-cache");
+        headers.append("vary", "Cookie");
+        return new Response(page.body, { status: 200, headers });
+      }
+    }
+    return env.ASSETS.fetch(request);
+  },
   async scheduled(controller, env, ctx) {
     ctx.waitUntil(sendDueReminders(env, new Date(controller.scheduledTime)));
   },

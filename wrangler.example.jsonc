@@ -5,10 +5,11 @@
   "compatibility_date": "2026-11-26",
   "compatibility_flags": ["nodejs_compat"],
 
-  // La SPA (build de Vite) se sirve como assets estáticos; /api/* siempre pasa por el Worker.
+  // Todo pasa primero por el Worker: decide entre API, presentación y archivos de la app.
   "assets": {
+    "binding": "ASSETS",
     "not_found_handling": "single-page-application",
-    "run_worker_first": ["/api/*"]
+    "run_worker_first": true
   },
 
   // Base de datos (sincroniza entre dispositivos). El database_id se completa al crear
@@ -38,6 +39,10 @@
     "ANTHROPIC_MODEL": "claude-sonnet-5-5",
     // Lecturas de etiqueta incluidas por usuario y por mes con la API key del servidor.
     // Con API key propia (Claude u OpenAI, cargada en Ajustes) no hay tope.
+    // Dominio principal: "www." y la dirección workers.dev redirigen acá. Vacío = sin redirecciones.
+    "CANONICAL_HOST": "",
+    // "1" muestra la página de presentación (public/landing) en "/" a quien no tiene sesión.
+    "LANDING": "0",
     "AI_MONTHLY_FREE": "15",
     // Lecturas por mes para cuentas creadas sin compra (con el código de alta).
     "AI_MONTHLY_FREE_UNPAID": "0",

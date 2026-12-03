@@ -13,8 +13,10 @@ import { fmtKcal, fmtWeekRange } from "../lib/format";
 import { useDay, useRange } from "../lib/queries";
 import { useSelectedDate, useSession, useToday } from "../lib/session";
 import { tr } from "../lib/i18n";
+import { useDesktop } from "../lib/useDesktop";
 
 export function SummaryScreen() {
+  const desktop = useDesktop();
   const { settings } = useSession();
   const today = useToday();
   const [date, setDate] = useSelectedDate();
@@ -40,7 +42,7 @@ export function SummaryScreen() {
         title={<DateTitle date={date} today={today} onChange={setDate} />}
         actions={<DayStepper date={date} today={today} onChange={setDate} />}
       />
-      <div className="stagger space-y-3 px-4">
+      <div className={desktop ? "stagger grid grid-cols-2 items-start gap-4 px-4" : "stagger space-y-3 px-4"}>
         {!goal ? (
           <Skeleton heights={[470]} />
         ) : (
