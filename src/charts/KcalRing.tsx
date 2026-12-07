@@ -20,10 +20,10 @@ export function KcalRing({ consumed, goal, size = 232 }: { consumed: number; goa
   const remaining = goal - consumed;
   const label =
     goal > 0
-      ? `${fmtKcal(consumed)} ${tr("de", "of")} ${fmtKcal(goal)} kcal. ${
+      ? `${fmtKcal(consumed)} ${tr("de", "of", "din")} ${fmtKcal(goal)} kcal. ${
           remaining >= 0
-            ? tr(`Quedan ${fmtKcal(remaining)}.`, `${fmtKcal(remaining)} left.`)
-            : tr(`Te pasaste por ${fmtKcal(-remaining)}.`, `${fmtKcal(-remaining)} over.`)
+            ? tr(`Quedan ${fmtKcal(remaining)}.`, `${fmtKcal(remaining)} left.`, `${fmtKcal(remaining)} rămase.`)
+            : tr(`Te pasaste por ${fmtKcal(-remaining)}.`, `${fmtKcal(-remaining)} over.`, `${fmtKcal(-remaining)} peste obiectiv.`)
         }`
       : `${fmtKcal(consumed)} kcal`;
 
@@ -83,7 +83,7 @@ export function KcalRing({ consumed, goal, size = 232 }: { consumed: number; goa
         ) : remaining >= 0 ? (
           <>
             <Roll value={fmtKcal(remaining)} className="font-display text-6xl font-extrabold tracking-tight" />
-            <span className="mt-1 text-sm font-medium text-ink-2">{tr("kcal restantes", "kcal left")}</span>
+            <span className="mt-1 text-sm font-medium text-ink-2">{tr("kcal restantes", "kcal left", "kcal rămase")}</span>
           </>
         ) : (
           <>
@@ -92,7 +92,7 @@ export function KcalRing({ consumed, goal, size = 232 }: { consumed: number; goa
             </span>
             <span className="mt-1 flex items-center gap-1 text-sm font-medium text-ink-2">
               <TriangleExclamationPoint size={14} className="text-serious" strokeWidth={2.5} />
-              {tr("Te pasaste", "Over")}
+              {tr("Te pasaste", "Over", "Peste obiectiv")}
             </span>
           </>
         )}

@@ -19,7 +19,7 @@ async function loadTemplate(db: Database, userId: string, id: string) {
     .from(schema.mealTemplates)
     .where(and(eq(schema.mealTemplates.id, id), eq(schema.mealTemplates.userId, userId)))
     .limit(1);
-  if (!template) throw notFound(L("Comida guardada", "Saved meal"));
+  if (!template) throw notFound(L("Comida guardada", "Saved meal", "Masă salvată"));
   const items = await db
     .select()
     .from(schema.mealTemplateItems)
@@ -59,7 +59,7 @@ export const templateRoutes = new Hono<AppEnv>()
       .from(schema.logEntries)
       .where(and(eq(schema.logEntries.userId, userId), inArray(schema.logEntries.id, body.entryIds)))
       .orderBy(asc(schema.logEntries.createdAt));
-    if (entries.length === 0) throw badRequest(L("No hay registros para guardar", "There are no entries to save"));
+    if (entries.length === 0) throw badRequest(L("No hay registros para guardar", "There are no entries to save", "Nu există înregistrări de salvat"));
 
     const now = Date.now();
     const template: TemplateRow = {
@@ -102,7 +102,7 @@ export const templateRoutes = new Hono<AppEnv>()
 
     const remove = new Set(body.removeItemIds ?? []);
     const remaining = items.filter((i) => !remove.has(i.id));
-    if (remaining.length === 0) throw badRequest(L("La comida guardada tiene que tener al menos un alimento", "A saved meal needs at least one food"));
+    if (remaining.length === 0) throw badRequest(L("La comida guardada tiene que tener al menos un alimento", "A saved meal needs at least one food", "O masă salvată trebuie să conțină cel puțin un aliment"));
 
     const [updated] = await db
       .update(schema.mealTemplates)
@@ -127,7 +127,7 @@ export const templateRoutes = new Hono<AppEnv>()
       .delete(schema.mealTemplates)
       .where(and(eq(schema.mealTemplates.id, c.req.param("id")), eq(schema.mealTemplates.userId, c.get("userId"))))
       .returning({ id: schema.mealTemplates.id });
-    if (deleted.length === 0) throw notFound(L("Comida guardada", "Saved meal"));
+    if (deleted.length === 0) throw notFound(L("Comida guardada", "Saved meal", "Masă salvată"));
     return c.body(null, 204);
   })
 

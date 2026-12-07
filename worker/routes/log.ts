@@ -32,7 +32,7 @@ export const dayRoutes = new Hono<AppEnv>()
   /** Totales por día y objetivo vigente de cada día, para resúmenes y gráficos. */
   .get("/", validate("query", rangeQuerySchema), async (c) => {
     const { from, to } = c.req.valid("query");
-    if (to < from || diffDays(to, from) > MAX_RANGE_DAYS) throw badRequest(L("Rango de fechas inválido", "Invalid date range"));
+    if (to < from || diffDays(to, from) > MAX_RANGE_DAYS) throw badRequest(L("Rango de fechas inválido", "Invalid date range", "Interval de date nevalid"));
     const db = c.get("db");
     const userId = c.get("userId");
     const e = schema.logEntries;
@@ -66,7 +66,7 @@ export const dayRoutes = new Hono<AppEnv>()
 
   .get("/:date", async (c) => {
     const date = c.req.param("date");
-    if (!isISODate(date)) throw badRequest(L("Fecha inválida", "Invalid date"));
+    if (!isISODate(date)) throw badRequest(L("Fecha inválida", "Invalid date", "Dată nevalidă"));
     const db = c.get("db");
     const userId = c.get("userId");
     const [entries, history, checks] = await Promise.all([
@@ -92,9 +92,9 @@ export const dayRoutes = new Hono<AppEnv>()
   /** Marca o desmarca un check diario. Idempotente. */
   .put("/:date/checks/:key", validate("json", checkPutSchema), async (c) => {
     const date = c.req.param("date");
-    if (!isISODate(date)) throw badRequest(L("Fecha inválida", "Invalid date"));
+    if (!isISODate(date)) throw badRequest(L("Fecha inválida", "Invalid date", "Dată nevalidă"));
     const key = dailyCheckSchema.safeParse(c.req.param("key"));
-    if (!key.success) throw notFound(L("Check", "Check"));
+    if (!key.success) throw notFound(L("Check", "Check", "Verificare"));
     const { done } = c.req.valid("json");
     const db = c.get("db");
     const userId = c.get("userId");
@@ -137,9 +137,9 @@ export const entryRoutes = new Hono<AppEnv>()
       await db.insert(schema.logEntries).values(row).onConflictDoNothing();
     } else {
       const food = await findOwnedFood(db, userId, body.foodId);
-      if (!food) throw notFound(L("Alimento", "Food"));
+      if (!food) throw notFound(L("Alimento", "Food", "Aliment"));
       const exact = macrosFor(food, body.quantity, body.unit);
-      if (!exact) throw badRequest(L("Esa unidad no se puede usar con este alimento", "That unit can't be used with this food"));
+      if (!exact) throw badRequest(L("Esa unidad no se puede usar con este alimento", "That unit can't be used with this food", "Această unitate nu poate fi folosită pentru alimentul ales"));
       const macros = roundMacros(exact);
       row = {
         id,
@@ -176,7 +176,7 @@ export const entryRoutes = new Hono<AppEnv>()
       .from(schema.logEntries)
       .where(and(eq(schema.logEntries.id, id), eq(schema.logEntries.userId, userId)))
       .limit(1);
-    if (!saved) throw notFound(L("Registro", "Entry"));
+    if (!saved) throw notFound(L("Registro", "Entry", "Înregistrare"));
     return c.json(toEntry(saved), 201);
   })
 
@@ -189,7 +189,7 @@ export const entryRoutes = new Hono<AppEnv>()
       .from(schema.logEntries)
       .where(and(eq(schema.logEntries.id, c.req.param("id")), eq(schema.logEntries.userId, userId)))
       .limit(1);
-    if (!entry) throw notFound(L("Registro", "Entry"));
+    if (!entry) throw notFound(L("Registro", "Entry", "Înregistrare"));
 
     const patch: Partial<EntryRow> = { updatedAt: Date.now() };
     if (body.meal) patch.meal = body.meal;
@@ -207,7 +207,7 @@ export const entryRoutes = new Hono<AppEnv>()
       const food = entry.foodId ? await findOwnedFood(db, userId, entry.foodId) : undefined;
       let macros = food ? macrosFor(food, quantity, unit) : null;
       if (!macros) {
-        if (unit !== entry.unit) throw badRequest(L("No se puede cambiar la unidad de este registro", "The unit of this entry can't be changed"));
+        if (unit !== entry.unit) throw badRequest(L("No se puede cambiar la unidad de este registro", "The unit of this entry can't be changed", "Unitatea acestei înregistrări nu poate fi modificată"));
         macros = scaleMacros(entry, quantity / entry.quantity);
       }
       Object.assign(patch, { quantity, unit, ...roundMacros(macros) });
@@ -223,14 +223,14 @@ export const entryRoutes = new Hono<AppEnv>()
       .delete(schema.logEntries)
       .where(and(eq(schema.logEntries.id, c.req.param("id")), eq(schema.logEntries.userId, c.get("userId"))))
       .returning({ id: schema.logEntries.id });
-    if (deleted.length === 0) throw notFound(L("Registro", "Entry"));
+    if (deleted.length === 0) throw notFound(L("Registro", "Entry", "Înregistrare"));
     return c.body(null, 204);
   })
 
   /** Copia las comidas de un día (todas o algunas) a otro día. */
   .post("/copy", validate("json", copyDaySchema), async (c) => {
     const { fromDate, toDate, meals } = c.req.valid("json");
-    if (fromDate === toDate) throw badRequest(L("Elegí un día distinto", "Pick a different day"));
+    if (fromDate === toDate) throw badRequest(L("Elegí un día distinto", "Pick a different day", "Alege altă zi"));
     const db = c.get("db");
     const userId = c.get("userId");
     const conditions = [eq(schema.logEntries.userId, userId), eq(schema.logEntries.date, fromDate)];

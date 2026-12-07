@@ -48,7 +48,7 @@ export const withDb: MiddlewareHandler<AppEnv> = async (c, next) => {
 /** Exige una sesión válida y deja `userId` en el contexto. */
 export const requireUser: MiddlewareHandler<AppEnv> = async (c, next) => {
   const token = getCookie(c, COOKIE_NAME);
-  if (!token) throw new ApiError(401, "unauthenticated", L("Tenés que iniciar sesión", "Please sign in"));
+  if (!token) throw new ApiError(401, "unauthenticated", L("Tenés que iniciar sesión", "Please sign in", "Autentifică-te pentru a continua"));
 
   const db = c.get("db");
   const id = await sha256Hex(token);
@@ -60,7 +60,7 @@ export const requireUser: MiddlewareHandler<AppEnv> = async (c, next) => {
     .limit(1);
   if (!session) {
     deleteCookie(c, COOKIE_NAME, { path: "/" });
-    throw new ApiError(401, "unauthenticated", L("Tu sesión expiró, volvé a entrar", "Your session expired, please sign in again"));
+    throw new ApiError(401, "unauthenticated", L("Tu sesión expiró, volvé a entrar", "Your session expired, please sign in again", "Sesiunea a expirat. Autentifică-te din nou"));
   }
 
   if (session.expiresAt - now < RENEW_BELOW_MS) {

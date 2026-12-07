@@ -27,7 +27,7 @@ import { setSessionFlag } from "../lib/sessionFlag";
 import { fmtG, fmtKcal, normalizeText, parseDecimal, toInputValue } from "../lib/format";
 import { useActivateGoal, useDeleteGoal, useFoods, useSaveGoal, useUpdateSettings } from "../lib/queries";
 import { useSession } from "../lib/session";
-import { locale, setLang, tr, useLang } from "../lib/i18n";
+import { LANGUAGE_OPTIONS, locale, setLang, tr, useLang } from "../lib/i18n";
 import { getThemePref, setThemePref, type ThemePref } from "../lib/theme";
 import { useDesktop } from "../lib/useDesktop";
 
@@ -46,7 +46,7 @@ export function SettingsScreen() {
 
   return (
     <>
-      <ScreenHeader eyebrow={tr("Tu cuenta", "Your account")} title={<ScreenTitle>{tr("Ajustes", "Settings")}</ScreenTitle>} />
+      <ScreenHeader eyebrow={tr("Tu cuenta", "Your account", "Contul tău")} title={<ScreenTitle>{tr("Ajustes", "Settings", "Setări")}</ScreenTitle>} />
       <div className={desktop ? "stagger columns-2 gap-6 px-4 pb-4 [&>*]:mb-6 [&>*]:break-inside-avoid" : "stagger space-y-6 px-4 pb-4"}>
         <Card className="hero-glow flex items-center gap-3.5 overflow-hidden p-4">
           <span
@@ -56,12 +56,12 @@ export function SettingsScreen() {
             {(user.name ?? user.email).charAt(0).toUpperCase()}
           </span>
           <span className="min-w-0">
-            <span className="block truncate font-display text-xl font-bold">{user.name ?? tr("Mi cuenta", "My account")}</span>
+            <span className="block truncate font-display text-xl font-bold">{user.name ?? tr("Mi cuenta", "My account", "Contul meu")}</span>
             <span className="block truncate text-sm text-ink-2">{user.email}</span>
           </span>
         </Card>
 
-        <Section title={tr("Objetivos", "Goals")}>
+        <Section title={tr("Objetivos", "Goals", "Obiective")}>
           <Card className="overflow-hidden">
             <ul className="divide-y divide-line">
               {goalProfiles.map((p) => {
@@ -81,12 +81,12 @@ export function SettingsScreen() {
                           <span className="truncate">{p.name}</span>
                           {active && (
                             <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-accent px-2 py-0.5 text-[11px] font-bold text-on-accent">
-                              <Check size={11} strokeWidth={3.5} /> {tr("En uso", "Active")}
+                              <Check size={11} strokeWidth={3.5} /> {tr("En uso", "Active", "Activ")}
                             </span>
                           )}
                         </span>
                         <span className="block text-sm text-ink-2 tabular">
-                          {fmtKcal(p.kcal)} kcal · P {fmtG(p.proteinG)} · {tr("G", "F")} {fmtG(p.fatG)} · C {fmtG(p.carbsG)}
+                          {fmtKcal(p.kcal)} kcal · P {fmtG(p.proteinG)} · {tr("G", "F", "G")} {fmtG(p.fatG)} · C {fmtG(p.carbsG)}
                         </span>
                       </span>
                       <ChevronRight size={20} className="text-muted" />
@@ -103,20 +103,20 @@ export function SettingsScreen() {
               <span className="grid size-9 place-items-center rounded-xl bg-accent-soft" aria-hidden>
                 <Plus size={20} strokeWidth={2.5} />
               </span>
-              {tr("Nuevo perfil", "New profile")}
+              {tr("Nuevo perfil", "New profile", "Profil nou")}
             </button>
           </Card>
         </Section>
 
-        <Section title={tr("Peso", "Weight")}>
+        <Section title={tr("Peso", "Weight", "Greutate")}>
           <Card className="space-y-3 p-4">
             <Segmented
-              label={tr("Modo de pesaje", "Weigh-in mode")}
+              label={tr("Modo de pesaje", "Weigh-in mode", "Cât de des te cântărești")}
               value={settings.weighMode}
               onChange={(weighMode) => patch({ weighMode })}
               options={[
-                { value: "free", label: tr("Cuando quiera", "Whenever") },
-                { value: "daily", label: tr("Todos los días", "Every day") },
+                { value: "free", label: tr("Cuando quiera", "Whenever", "Oricând") },
+                { value: "daily", label: tr("Todos los días", "Every day", "Zilnic") },
               ]}
             />
             <p className="text-sm text-ink-2">
@@ -124,77 +124,76 @@ export function SettingsScreen() {
                 ? tr(
                     "Se marcan los días en que no te pesaste y podés recibir un recordatorio.",
                     "Days you didn't weigh in are flagged, and you can get a reminder.",
+                    "Zilele în care nu te-ai cântărit sunt marcate și poți primi un memento.",
                   )
                 : tr(
                     "Registrás cuando quieras; la media semanal usa los pesajes que haya.",
                     "Log whenever you like; the weekly average uses whatever weigh-ins there are.",
+                    "Înregistrează greutatea oricând. Media săptămânală se calculează din măsurătorile disponibile.",
                   )}
             </p>
             {settings.weighMode === "daily" && <ReminderSettings />}
           </Card>
         </Section>
 
-        <Section title={tr("General", "General")}>
+        <Section title={tr("General", "General", "General")}>
           <Card className="space-y-4 p-4">
             <div>
-              <p className="mb-2 text-[13px] font-semibold text-ink-2">{tr("Idioma", "Language")}</p>
+              <p className="mb-2 text-[13px] font-semibold text-ink-2">{tr("Idioma", "Language", "Limbă")}</p>
               <Segmented
-                label={tr("Idioma", "Language")}
+                label={tr("Idioma", "Language", "Limbă")}
                 value={lang}
                 onChange={(language: Lang) => {
                   // Se guarda en la cuenta y la pantalla cambia ya, sin esperar al servidor.
                   patch({ language });
                   setLang(language);
                 }}
-                options={[
-                  { value: "es", label: "Español" },
-                  { value: "en", label: "English" },
-                ]}
+                options={LANGUAGE_OPTIONS}
               />
             </div>
             <div>
-              <p className="mb-2 text-[13px] font-semibold text-ink-2">{tr("La semana empieza el", "Week starts on")}</p>
+              <p className="mb-2 text-[13px] font-semibold text-ink-2">{tr("La semana empieza el", "Week starts on", "Săptămâna începe")}</p>
               <Segmented
-                label={tr("Inicio de semana", "Week start")}
+                label={tr("Inicio de semana", "Week start", "Începutul săptămânii")}
                 value={settings.weekStartsOn}
                 onChange={(weekStartsOn) => patch({ weekStartsOn })}
                 options={[
-                  { value: 1, label: tr("Lunes", "Monday") },
-                  { value: 0, label: tr("Domingo", "Sunday") },
+                  { value: 1, label: tr("Lunes", "Monday", "Luni") },
+                  { value: 0, label: tr("Domingo", "Sunday", "Duminică") },
                 ]}
               />
             </div>
             <div>
-              <p className="mb-2 text-[13px] font-semibold text-ink-2">{tr("Tema (este dispositivo)", "Theme (this device)")}</p>
+              <p className="mb-2 text-[13px] font-semibold text-ink-2">{tr("Tema (este dispositivo)", "Theme (this device)", "Temă (pe acest dispozitiv)")}</p>
               <Segmented
-                label={tr("Tema", "Theme")}
+                label={tr("Tema", "Theme", "Temă")}
                 value={theme}
                 onChange={(t) => {
                   setTheme(t);
                   setThemePref(t);
                 }}
                 options={[
-                  { value: "system", label: tr("Sistema", "System") },
-                  { value: "light", label: tr("Claro", "Light") },
-                  { value: "dark", label: tr("Oscuro", "Dark") },
+                  { value: "system", label: tr("Sistema", "System", "Sistem") },
+                  { value: "light", label: tr("Claro", "Light", "Luminoasă") },
+                  { value: "dark", label: tr("Oscuro", "Dark", "Întunecată") },
                 ]}
               />
             </div>
             <p className="text-sm text-ink-2">
-              {tr("Zona horaria", "Time zone")}: {settings.timezone.replace(/_/g, " ")}{" "}
-              {tr("(se toma del teléfono).", "(taken from the phone).")}
+              {tr("Zona horaria", "Time zone", "Fus orar")}: {settings.timezone.replace(/_/g, " ")}{" "}
+              {tr("(se toma del teléfono).", "(taken from the phone).", "(preluat de pe dispozitiv).")}
             </p>
           </Card>
         </Section>
 
-        <Section title={tr("Lectura de etiquetas", "Label reading")}>
+        <Section title={tr("Lectura de etiquetas", "Label reading", "Citirea etichetelor")}>
           <AiKeySettings />
         </Section>
 
-        <Section title={tr("Datos", "Data")}>
+        <Section title={tr("Datos", "Data", "Date")}>
           <Card className="overflow-hidden">
             <RowButton icon={<UtensilsCrossed size={19} />} color="var(--carbs)" onClick={() => setFoodsOpen(true)}>
-              {tr("Mis alimentos", "My foods")}
+              {tr("Mis alimentos", "My foods", "Alimentele mele")}
             </RowButton>
             <a
               href="/api/export"
@@ -204,12 +203,12 @@ export function SettingsScreen() {
               <IconTile color="var(--protein)">
                 <Download size={19} />
               </IconTile>
-              {tr("Exportar todo (JSON)", "Export everything (JSON)")}
+              {tr("Exportar todo (JSON)", "Export everything (JSON)", "Exportă toate datele (JSON)")}
             </a>
           </Card>
         </Section>
 
-        <Section title={tr("Cuenta", "Account")}>
+        <Section title={tr("Cuenta", "Account", "Cont")}>
           <Card className="overflow-hidden">
             <RowButton
               icon={<LogOut size={19} />}
@@ -221,7 +220,7 @@ export function SettingsScreen() {
                 window.location.replace("/");
               }}
             >
-              {tr("Cerrar sesión", "Log out")}
+              {tr("Cerrar sesión", "Log out", "Deconectare")}
             </RowButton>
           </Card>
         </Section>
@@ -243,29 +242,30 @@ function AiKeySettings() {
   const [error, setError] = useState<string | null>(null);
 
   const included = !labelScanEnabled
-    ? tr("Este servidor no incluye lecturas: hace falta tu propia API key.", "This server includes no reads: you need your own API key.")
+    ? tr("Este servidor no incluye lecturas: hace falta tu propia API key.", "This server includes no reads: you need your own API key.", "Serverul nu oferă scanări incluse. Ai nevoie de propria cheie API.")
     : labelFree.limit == null
-      ? tr("Lecturas incluidas sin tope mensual en tu cuenta.", "Included reads with no monthly cap on your account.")
+      ? tr("Lecturas incluidas sin tope mensual en tu cuenta.", "Included reads with no monthly cap on your account.", "Contul tău are scanări incluse fără limită lunară.")
       : labelFree.limit === 0
-        ? tr("Tu cuenta no incluye lecturas con IA: hace falta tu propia API key.", "Your account doesn't include AI reads: you need your own API key.")
+        ? tr("Tu cuenta no incluye lecturas con IA: hace falta tu propia API key.", "Your account doesn't include AI reads: you need your own API key.", "Contul tău nu include scanări cu AI. Ai nevoie de propria cheie API.")
       : tr(
           `Usaste ${Math.min(labelFree.used, labelFree.limit)} de ${labelFree.limit} lecturas incluidas este mes.`,
           `You used ${Math.min(labelFree.used, labelFree.limit)} of ${labelFree.limit} included reads this month.`,
+          `Ai folosit ${Math.min(labelFree.used, labelFree.limit)} din cele ${labelFree.limit} de scanări incluse luna aceasta.`,
         );
 
   function save() {
     const value = apiKey.trim();
     if (value.length < 20) {
-      setError(tr("Pegá la API key completa.", "Paste the full API key."));
+      setError(tr("Pegá la API key completa.", "Paste the full API key.", "Lipește cheia API completă."));
       return;
     }
     if (!setOwnAiKey({ provider, apiKey: value })) {
-      setError(tr("Este dispositivo no permite guardar la key.", "This device won't let the key be saved."));
+      setError(tr("Este dispositivo no permite guardar la key.", "This device won't let the key be saved.", "Cheia nu poate fi salvată pe acest dispozitiv."));
       return;
     }
     setApiKey("");
     setError(null);
-    toast({ message: tr("API key guardada en este dispositivo", "API key saved on this device") });
+    toast({ message: tr("API key guardada en este dispositivo", "API key saved on this device", "Cheia API a fost salvată pe acest dispozitiv") });
   }
 
   return (
@@ -274,12 +274,13 @@ function AiKeySettings() {
       {own ? (
         <>
           <p className="font-semibold">
-            {tr("Usando tu API key de", "Using your API key from")} {own.provider === "openai" ? "OpenAI" : "Claude"} ···{own.apiKey.slice(-4)}
+            {tr("Usando tu API key de", "Using your API key from", "Se folosește cheia ta API de la")} {own.provider === "openai" ? "OpenAI" : "Claude"} ···{own.apiKey.slice(-4)}
           </p>
           <p className="text-sm text-ink-2">
             {tr(
               "Lecturas sin tope: el costo va a tu cuenta del proveedor. La key está guardada solo en este dispositivo.",
               "Unlimited reads: the cost goes to your provider account. The key is stored only on this device.",
+              "Scanările sunt nelimitate și se taxează în contul tău de la furnizor. Cheia se păstrează doar pe acest dispozitiv.",
             )}
           </p>
           <Button
@@ -287,10 +288,10 @@ function AiKeySettings() {
             className="w-full"
             onClick={() => {
               setOwnAiKey(null);
-              toast({ message: tr("API key quitada", "API key removed") });
+              toast({ message: tr("API key quitada", "API key removed", "Cheia API a fost eliminată") });
             }}
           >
-            {tr("Quitar mi API key", "Remove my API key")}
+            {tr("Quitar mi API key", "Remove my API key", "Elimină cheia mea API")}
           </Button>
         </>
       ) : (
@@ -299,10 +300,11 @@ function AiKeySettings() {
             {tr(
               "Con tu propia API key leés todas las etiquetas que quieras. Se guarda solo en este dispositivo y se usa únicamente para leer tus fotos.",
               "With your own API key you can read as many labels as you like. It's stored only on this device and used only to read your photos.",
+              "Cu propria cheie API poți citi oricâte etichete. Cheia se păstrează doar pe acest dispozitiv și se folosește doar la citirea fotografiilor tale.",
             )}
           </p>
           <Segmented
-            label={tr("Proveedor", "Provider")}
+            label={tr("Proveedor", "Provider", "Furnizor")}
             value={provider}
             onChange={setProvider}
             options={[
@@ -326,7 +328,7 @@ function AiKeySettings() {
             }}
           />
           <Button className="w-full" onClick={save} disabled={!apiKey.trim()}>
-            {tr("Guardar API key", "Save API key")}
+            {tr("Guardar API key", "Save API key", "Salvează cheia API")}
           </Button>
         </>
       )}
@@ -400,7 +402,7 @@ function ReminderSettings() {
 
   async function enable() {
     if (!pushPublicKey) {
-      toast({ message: tr("Falta configurar las claves VAPID en el servidor.", "VAPID keys aren't configured on the server."), tone: "error" });
+      toast({ message: tr("Falta configurar las claves VAPID en el servidor.", "VAPID keys aren't configured on the server.", "Cheile VAPID nu sunt configurate pe server."), tone: "error" });
       return;
     }
     setBusy(true);
@@ -415,7 +417,7 @@ function ReminderSettings() {
       await api.post("/push/subscribe", sub.toJSON());
       if (!settings.reminderEnabled) update.mutate({ reminderEnabled: true });
       setPush("on");
-      toast({ message: tr("Listo: este dispositivo recibe el recordatorio.", "Done: this device will get the reminder.") });
+      toast({ message: tr("Listo: este dispositivo recibe el recordatorio.", "Done: this device will get the reminder.", "Acest dispozitiv va primi mementoul.") });
     } catch (e) {
       toast({ message: errorMessage(e), tone: "error" });
     } finally {
@@ -441,15 +443,15 @@ function ReminderSettings() {
   return (
     <div className="space-y-3 border-t border-line pt-3">
       <Toggle
-        label={tr("Recordatorio diario", "Daily reminder")}
-        description={tr("Solo si ese día todavía no te pesaste.", "Only if you haven't weighed in that day yet.")}
+        label={tr("Recordatorio diario", "Daily reminder", "Memento zilnic")}
+        description={tr("Solo si ese día todavía no te pesaste.", "Only if you haven't weighed in that day yet.", "Doar dacă nu te-ai cântărit încă în acea zi.")}
         checked={settings.reminderEnabled}
         onChange={(reminderEnabled) => update.mutate({ reminderEnabled })}
       />
       {settings.reminderEnabled && (
         <>
           <Field
-            label={tr("Hora", "Time")}
+            label={tr("Hora", "Time", "Oră")}
             type="time"
             value={settings.reminderTime}
             onChange={(e) => e.target.value && update.mutate({ reminderTime: e.target.value })}
@@ -459,14 +461,16 @@ function ReminderSettings() {
               {tr(
                 "En iPhone las notificaciones llegan solo con la app instalada: Compartir → “Agregar a inicio”, y activalas desde ahí.",
                 "On iPhone, notifications only work with the app installed: Share → “Add to Home Screen”, then turn them on from there.",
+                "Pe iPhone, notificările funcționează după ce instalezi aplicația. Alege Partajează → „Adaugă pe ecranul principal”, apoi activează-le din aplicație.",
               )}
             </Notice>
           )}
-          {push === "unsupported" && <Notice>{tr("Este navegador no soporta notificaciones.", "This browser doesn't support notifications.")}</Notice>}
+          {push === "unsupported" && <Notice>{tr("Este navegador no soporta notificaciones.", "This browser doesn't support notifications.", "Acest browser nu permite notificări.")}</Notice>}
           {push === "dev" && <Notice>
               {tr(
                 "Las notificaciones funcionan en la app publicada (no en el modo desarrollo).",
                 "Notifications work in the published app (not in development mode).",
+                "Notificările funcționează în aplicația publicată.",
               )}
             </Notice>}
           {push === "denied" && (
@@ -474,12 +478,13 @@ function ReminderSettings() {
               {tr(
                 "Bloqueaste las notificaciones para esta app. Habilitalas en los ajustes del sistema.",
                 "You blocked notifications for this app. Enable them in system settings.",
+                "Ai blocat notificările pentru această aplicație. Activează-le în setările sistemului.",
               )}
             </Notice>
           )}
           {push === "off" && (
             <Button variant="secondary" className="w-full" loading={busy} onClick={enable}>
-              <Bell size={18} /> {tr("Activar notificaciones en este dispositivo", "Turn on notifications on this device")}
+              <Bell size={18} /> {tr("Activar notificaciones en este dispositivo", "Turn on notifications on this device", "Activează notificările pe acest dispozitiv")}
             </Button>
           )}
           {push === "on" && (
@@ -490,14 +495,14 @@ function ReminderSettings() {
                 onClick={() =>
                   api
                     .post<{ sent: number }>("/push/test")
-                    .then(() => toast({ message: tr("Te mandé una notificación de prueba.", "Sent you a test notification.") }))
+                    .then(() => toast({ message: tr("Te mandé una notificación de prueba.", "Sent you a test notification.", "Ți-am trimis o notificare de test.") }))
                     .catch((e) => toast({ message: errorMessage(e), tone: "error" }))
                 }
               >
-                {tr("Probar", "Test")}
+                {tr("Probar", "Test", "Testează")}
               </Button>
               <Button variant="ghost" className="flex-1" loading={busy} onClick={disable}>
-                {tr("Desactivar aquí", "Turn off here")}
+                {tr("Desactivar aquí", "Turn off here", "Dezactivează pe acest dispozitiv")}
               </Button>
             </div>
           )}
@@ -512,14 +517,14 @@ function ReminderSettings() {
 // ---------------------------------------------------------------------------
 
 const MACROS: { key: MacroKey; pct: keyof MacroPercents; label: () => string }[] = [
-  { key: "proteinG", pct: "protein", label: () => tr("Proteína", "Protein") },
-  { key: "fatG", pct: "fat", label: () => tr("Grasa", "Fat") },
-  { key: "carbsG", pct: "carbs", label: () => tr("Carbos", "Carbs") },
+  { key: "proteinG", pct: "protein", label: () => tr("Proteína", "Protein", "Proteine") },
+  { key: "fatG", pct: "fat", label: () => tr("Grasa", "Fat", "Grăsimi") },
+  { key: "carbsG", pct: "carbs", label: () => tr("Carbos", "Carbs", "Carbohidrați") },
 ];
 
 function GoalSheet({ goal, onClose }: { goal: GoalProfileDTO | "new" | null; onClose: () => void }) {
   return (
-    <Sheet open={goal != null} onClose={onClose} title={goal === "new" ? tr("Nuevo perfil", "New profile") : (goal?.name ?? "")}>
+    <Sheet open={goal != null} onClose={onClose} title={goal === "new" ? tr("Nuevo perfil", "New profile", "Profil nou") : (goal?.name ?? "")}>
       {goal && <GoalForm key={goal === "new" ? "new" : goal.id} goal={goal === "new" ? null : goal} onDone={onClose} />}
     </Sheet>
   );
@@ -577,8 +582,8 @@ function GoalForm({ goal, onDone }: { goal: GoalProfileDTO | null; onDone: () =>
         onSuccess: (saved) => {
           if (andActivate && saved.id !== settings.activeGoalProfileId) activate.mutate(saved.id);
           toast({ message: andActivate
-              ? tr(`Usando ${saved.name} desde hoy`, `Using ${saved.name} from today`)
-              : tr("Perfil guardado", "Profile saved") });
+              ? tr(`Usando ${saved.name} desde hoy`, `Using ${saved.name} from today`, `De astăzi folosești profilul ${saved.name}`)
+              : tr("Perfil guardado", "Profile saved", "Profil salvat") });
           onDone();
         },
         onError: (e) => toast({ message: errorMessage(e), tone: "error" }),
@@ -594,15 +599,15 @@ function GoalForm({ goal, onDone }: { goal: GoalProfileDTO | null; onDone: () =>
         submit(false);
       }}
     >
-      <Field label={tr("Nombre", "Name")} value={name} maxLength={40} onChange={(e) => setName(e.target.value)} placeholder={tr("Ej.: Definición", "E.g. Cut")} />
-      <Field label={tr("Calorías por día", "Calories per day")} inputMode="numeric" suffix="kcal" value={kcalText} onChange={(e) => setKcalText(e.target.value)} />
+      <Field label={tr("Nombre", "Name", "Nume")} value={name} maxLength={40} onChange={(e) => setName(e.target.value)} placeholder={tr("Ej.: Definición", "E.g. Cut", "De ex. Slăbire")} />
+      <Field label={tr("Calorías por día", "Calories per day", "Calorii pe zi")} inputMode="numeric" suffix="kcal" value={kcalText} onChange={(e) => setKcalText(e.target.value)} />
       <Segmented
-        label={tr("Macros en", "Macros in")}
+        label={tr("Macros en", "Macros in", "Macronutrienți în")}
         value={mode}
         onChange={switchMode}
         options={[
-          { value: "pct", label: tr("Porcentaje", "Percent") },
-          { value: "g", label: tr("Gramos", "Grams") },
+          { value: "pct", label: tr("Porcentaje", "Percent", "Procente") },
+          { value: "g", label: tr("Gramos", "Grams", "Grame") },
         ]}
       />
       <div className="grid grid-cols-3 gap-2">
@@ -645,6 +650,7 @@ function GoalForm({ goal, onDone }: { goal: GoalProfileDTO | null; onDone: () =>
           {tr(
             `Los porcentajes suman ${fmtG(pctSum)} %: tienen que sumar 100.`,
             `Percentages add up to ${fmtG(pctSum)}%: they must add up to 100.`,
+            `Suma procentelor este ${fmtG(pctSum)}%. Trebuie să fie 100%.`,
           )}
         </p>
       )}
@@ -653,17 +659,18 @@ function GoalForm({ goal, onDone }: { goal: GoalProfileDTO | null; onDone: () =>
           {tr(
             `Esos gramos suman ${fmtKcal(kcalFromGrams)} kcal, no ${fmtKcal(kcal)}. Se guarda igual; el objetivo de kcal es el que pusiste arriba.`,
             `Those grams add up to ${fmtKcal(kcalFromGrams)} kcal, not ${fmtKcal(kcal)}. It saves anyway; the kcal goal is the one you entered above.`,
+            `Aceste cantități însumează ${fmtKcal(kcalFromGrams)} kcal, nu ${fmtKcal(kcal)}. Poți salva profilul. Obiectivul caloric rămâne cel introdus mai sus.`,
           )}
         </Notice>
       )}
       <div className="flex flex-col gap-2 pt-1">
         {!active && (
           <Button onClick={() => submit(true)} disabled={!valid} loading={save.isPending || activate.isPending}>
-            {tr("Guardar y usar desde hoy", "Save and use from today")}
+            {tr("Guardar y usar desde hoy", "Save and use from today", "Salvează și folosește de astăzi")}
           </Button>
         )}
         <Button type="submit" variant={active ? "primary" : "secondary"} disabled={!valid} loading={save.isPending}>
-          {tr("Guardar", "Save")}
+          {tr("Guardar", "Save", "Salvează")}
         </Button>
         {goal && !active && (
           <Button
@@ -671,20 +678,21 @@ function GoalForm({ goal, onDone }: { goal: GoalProfileDTO | null; onDone: () =>
             onClick={() =>
               remove.mutate(goal.id, {
                 onSuccess: () => {
-                  toast({ message: tr(`Eliminaste ${goal.name}`, `Deleted ${goal.name}`) });
+                  toast({ message: tr(`Eliminaste ${goal.name}`, `Deleted ${goal.name}`, `Ai șters ${goal.name}`) });
                   onDone();
                 },
                 onError: (e) => toast({ message: errorMessage(e), tone: "error" }),
               })
             }
           >
-            {tr("Eliminar perfil", "Delete profile")}
+            {tr("Eliminar perfil", "Delete profile", "Șterge profilul")}
           </Button>
         )}
         {active && <p className="text-center text-xs text-ink-2">
             {tr(
               "Los cambios rigen desde hoy; los días anteriores mantienen su objetivo.",
               "Changes apply from today; earlier days keep their goal.",
+              "Modificările se aplică de astăzi. Obiectivele zilelor anterioare rămân neschimbate.",
             )}
           </p>}
       </div>
@@ -707,18 +715,18 @@ function FoodsSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
 
   return (
     <>
-      <Sheet open={open} onClose={onClose} title={tr("Mis alimentos", "My foods")} full>
+      <Sheet open={open} onClose={onClose} title={tr("Mis alimentos", "My foods", "Alimentele mele")} full>
         <SearchField
           className="mb-3"
-          aria-label={tr("Buscar", "Search")}
-          placeholder={tr("Buscar", "Search")}
+          aria-label={tr("Buscar", "Search", "Caută")}
+          placeholder={tr("Buscar", "Search", "Caută")}
           value={query}
           onChange={(e) => setQuery(e.target.value)}
         />
         {foods.isPending ? (
           <Spinner />
         ) : list.length === 0 ? (
-          <EmptyState title={tr("No hay alimentos", "No foods")}>{tr("Se crean desde Comidas → Agregar.", "Create them from Meals → Add.")}</EmptyState>
+          <EmptyState title={tr("No hay alimentos", "No foods", "Niciun aliment")}>{tr("Se crean desde Comidas → Agregar.", "Create them from Meals → Add.", "Le poți crea din Mese → Adaugă.")}</EmptyState>
         ) : (
           <ul className="-mx-4 divide-y divide-line">
             {list.map((f) => (
@@ -726,12 +734,12 @@ function FoodsSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
                 <button type="button" onClick={() => setEditing(f)} className="flex w-full items-center gap-2 px-4 py-3 text-left transition-colors active:bg-raised/60">
                   <span className="min-w-0 flex-1">
                     <span className="flex items-center gap-1.5 font-semibold">
-                      {f.favorite && <Star size={14} className="shrink-0 fill-current text-warning" aria-label={tr("Favorito", "Favorite")} />}
+                      {f.favorite && <Star size={14} className="shrink-0 fill-current text-warning" aria-label={tr("Favorito", "Favorite", "Favorit")} />}
                       <span className="truncate">{f.name}</span>
                     </span>
                     <span className="block truncate text-sm text-ink-2 tabular">
                       {f.brand ? `${f.brand} · ` : ""}
-                      {fmtKcal(f.kcal)} kcal {f.basis === "100g" ? "/100 g" : tr("/porción", "/serving")} · P {fmtG(f.proteinG)} · {tr("G", "F")} {fmtG(f.fatG)} · C{" "}
+                      {fmtKcal(f.kcal)} kcal {f.basis === "100g" ? "/100 g" : tr("/porción", "/serving", "/porție")} · P {fmtG(f.proteinG)} · {tr("G", "F", "G")} {fmtG(f.fatG)} · C{" "}
                       {fmtG(f.carbsG)}
                     </span>
                   </span>

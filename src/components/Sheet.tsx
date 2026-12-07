@@ -180,7 +180,7 @@ export function Sheet({ open, onClose, title, children, footer, full, headerActi
               <button
                 type="button"
                 onClick={onClose}
-                aria-label={tr("Cerrar", "Close")}
+                aria-label={tr("Cerrar", "Close", "Închide")}
                 className="press-deep -ml-1 grid size-11 shrink-0 place-items-center rounded-full bg-raised text-ink-2"
               >
                 <X size={20} strokeWidth={2.4} />

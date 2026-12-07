@@ -50,7 +50,7 @@ export function SummaryScreen() {
             <div className="flex flex-col items-center pt-2">
               <KcalRing consumed={totals.kcal} goal={goal.kcal} />
               <p className="mt-4 text-sm text-ink-2 tabular">
-                <span className="font-display text-base font-bold text-ink">{fmtKcal(totals.kcal)}</span> {tr("de", "of")} {fmtKcal(goal.kcal)} kcal
+                <span className="font-display text-base font-bold text-ink">{fmtKcal(totals.kcal)}</span> {tr("de", "of", "din")} {fmtKcal(goal.kcal)} kcal
               </p>
               <Link
                 href="/ajustes"
@@ -70,13 +70,13 @@ export function SummaryScreen() {
         <Card className="p-5">
           <div className="-mt-1.5 -mr-2 mb-3 flex items-center">
             <h2 className="min-w-0 flex-1">
-              <span className="block text-[11px] font-bold tracking-[0.14em] text-ink-2 uppercase">{tr("Semana", "Week")}</span>
+              <span className="block text-[11px] font-bold tracking-[0.14em] text-ink-2 uppercase">{tr("Semana", "Week", "Săptămână")}</span>
               <span className="block truncate font-display text-xl font-bold">{fmtWeekRange(weekStart)}</span>
             </h2>
-            <IconButton label={tr("Semana anterior", "Previous week")} onClick={() => setDate(addDays(date, -7))}>
+            <IconButton label={tr("Semana anterior", "Previous week", "Săptămâna precedentă")} onClick={() => setDate(addDays(date, -7))}>
               <ChevronLeft size={22} />
             </IconButton>
-            <IconButton label={tr("Semana siguiente", "Next week")} disabled={weekEnd >= today} onClick={() => setDate(addDays(date, 7) > today ? today : addDays(date, 7))}>
+            <IconButton label={tr("Semana siguiente", "Next week", "Săptămâna următoare")} disabled={weekEnd >= today} onClick={() => setDate(addDays(date, 7) > today ? today : addDays(date, 7))}>
               <ChevronRight size={22} />
             </IconButton>
           </div>
@@ -86,9 +86,9 @@ export function SummaryScreen() {
             <>
               <WeekBars key={weekStart} days={days} selected={date} today={today} onSelect={setDate} />
               <dl className="mt-5 grid grid-cols-3 gap-2 text-center">
-                <Stat label={tr("En objetivo", "On target")} value={past.length ? String(onTarget) : "–"} of={past.length || undefined} />
-                <Stat label={tr("Proteína ok", "Protein met")} value={past.length ? String(protein) : "–"} of={past.length || undefined} />
-                <Stat label={tr("Promedio", "Average")} value={past.length ? fmtKcal(avg) : "–"} hint={past.length ? `${tr("obj.", "goal")} ${fmtKcal(avgGoal)}` : undefined} />
+                <Stat label={tr("En objetivo", "On target", "În obiectiv")} value={past.length ? String(onTarget) : "–"} of={past.length || undefined} />
+                <Stat label={tr("Proteína ok", "Protein met", "Obiectiv de proteine atins")} value={past.length ? String(protein) : "–"} of={past.length || undefined} />
+                <Stat label={tr("Promedio", "Average", "Medie")} value={past.length ? fmtKcal(avg) : "–"} hint={past.length ? `${tr("obj.", "goal", "obiectiv")} ${fmtKcal(avgGoal)}` : undefined} />
               </dl>
               <div className="mt-4">
                 <WeekLegend />

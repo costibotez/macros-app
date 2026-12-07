@@ -54,13 +54,13 @@ export function ScannerSheet({
   }
 
   return (
-    <Sheet open={open} onClose={onClose} title={tr("Escanear código", "Scan barcode")} full>
+    <Sheet open={open} onClose={onClose} title={tr("Escanear código", "Scan barcode", "Scanează codul de bare")} full>
       {open && (
         <div className="space-y-5">
           <CameraView onCode={onCode} />
           <form onSubmit={submitManual} className="flex items-end gap-2">
             <Field
-              label={tr("O escribilo", "Or type it")}
+              label={tr("O escribilo", "Or type it", "Sau introdu-l manual")}
               inputMode="numeric"
               autoComplete="off"
               placeholder="7790000000000"
@@ -69,7 +69,7 @@ export function ScannerSheet({
               className="flex-1"
             />
             <Button type="submit" disabled={!manualValid}>
-              {tr("Buscar", "Search")}
+              {tr("Buscar", "Search", "Caută")}
             </Button>
           </form>
         </div>
@@ -149,11 +149,11 @@ function CameraView({ onCode }: { onCode: (code: string) => void }) {
     return (
       <div className="flex flex-col items-center rounded-3xl bg-raised/80 px-6 py-10 text-center">
         <CameraOff size={32} className="mb-3 text-ink-2" />
-        <p className="font-display text-lg font-bold">{state === "denied" ? tr("Sin permiso para usar la cámara", "No permission to use the camera") : tr("No hay cámara disponible", "No camera available")}</p>
+        <p className="font-display text-lg font-bold">{state === "denied" ? tr("Sin permiso para usar la cámara", "No permission to use the camera", "Accesul la cameră nu este permis") : tr("No hay cámara disponible", "No camera available", "Nicio cameră disponibilă")}</p>
         <p className="mt-1 text-sm text-ink-2">
           {state === "denied"
-            ? tr("Habilitala en los ajustes del navegador para esta app, o escribí el código abajo.", "Allow it in your browser settings for this app, or type the barcode below.")
-            : tr("Escribí el código de barras abajo.", "Type the barcode below.")}
+            ? tr("Habilitala en los ajustes del navegador para esta app, o escribí el código abajo.", "Allow it in your browser settings for this app, or type the barcode below.", "Permite accesul la cameră în setările browserului sau introdu codul de bare mai jos.")
+            : tr("Escribí el código de barras abajo.", "Type the barcode below.", "Introdu mai jos codul de bare.")}
         </p>
       </div>
     );
@@ -170,10 +170,10 @@ function CameraView({ onCode }: { onCode: (code: string) => void }) {
       <p className="absolute inset-x-0 bottom-4 text-center text-sm font-medium text-white">
         {state === "starting" ? (
           <span className="inline-flex items-center gap-2">
-            <LoaderCircle size={16} className="animate-spin" /> {tr("Abriendo cámara…", "Opening camera…")}
+            <LoaderCircle size={16} className="animate-spin" /> {tr("Abriendo cámara…", "Opening camera…", "Se deschide camera…")}
           </span>
         ) : (
-          tr("Apuntá al código de barras", "Point at the barcode")
+          tr("Apuntá al código de barras", "Point at the barcode", "Îndreaptă camera spre codul de bare")
         )}
       </p>
       {torch != null && (
@@ -181,7 +181,7 @@ function CameraView({ onCode }: { onCode: (code: string) => void }) {
           type="button"
           onClick={toggleTorch}
           aria-pressed={torch}
-          aria-label={tr("Linterna", "Flashlight")}
+          aria-label={tr("Linterna", "Flashlight", "Lanternă")}
           className={`press-deep absolute top-3 right-3 grid size-11 place-items-center rounded-full backdrop-blur ${torch ? "bg-accent text-on-accent" : "bg-black/50 text-white"}`}
         >
           <Flashlight size={20} />

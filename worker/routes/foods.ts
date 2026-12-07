@@ -19,8 +19,8 @@ async function assertBarcodeFree(db: Database, userId: string, barcode: string |
   if (exceptId) conditions.push(ne(schema.foods.id, exceptId));
   const [existing] = await db.select({ id: schema.foods.id, name: schema.foods.name }).from(schema.foods).where(and(...conditions)).limit(1);
   if (existing) {
-    throw new ApiError(409, "barcode_exists", L(`Ese código ya está guardado como "${existing.name}".`, `That barcode is already saved as "${existing.name}".`), {
-      barcode: "Ya guardado",
+    throw new ApiError(409, "barcode_exists", L(`Ese código ya está guardado como "${existing.name}".`, `That barcode is already saved as "${existing.name}".`, `Acest cod de bare este deja salvat pentru „${existing.name}”.`), {
+      barcode: L("Ya guardado", "Already saved", "Deja salvat"),
     });
   }
 }
@@ -63,11 +63,13 @@ export const foodRoutes = new Hono<AppEnv>()
     const db = c.get("db");
     const userId = c.get("userId");
     const food = await findOwnedFood(db, userId, c.req.param("id"));
-    if (!food || food.archivedAt) throw notFound(L("Alimento", "Food"));
+    if (!food || food.archivedAt) throw notFound(L("Alimento", "Food", "Aliment"));
 
     const next = { ...food, ...Object.fromEntries(Object.entries(body).filter(([, v]) => v !== undefined)) } as FoodRow;
     if (next.basis === "serving" && next.servingLabel == null && next.servingSizeG == null) {
-      throw badRequest(L("Indicá qué es una porción (gramos o descripción)", "Say what a serving is (grams or description)"), { servingLabel: "Requerido" });
+      throw badRequest(L("Indicá qué es una porción (gramos o descripción)", "Say what a serving is (grams or description)", "Indică ce înseamnă o porție (grame sau descriere)"), {
+        servingLabel: L("Requerido", "Required", "Obligatoriu"),
+      });
     }
     if (body.barcode !== undefined) await assertBarcodeFree(db, userId, next.barcode, food.id);
 
@@ -100,6 +102,6 @@ export const foodRoutes = new Hono<AppEnv>()
       .set({ archivedAt: Date.now(), updatedAt: Date.now() })
       .where(and(eq(schema.foods.id, c.req.param("id")), eq(schema.foods.userId, c.get("userId"))))
       .returning({ id: schema.foods.id });
-    if (archived.length === 0) throw notFound(L("Alimento", "Food"));
+    if (archived.length === 0) throw notFound(L("Alimento", "Food", "Aliment"));
     return c.body(null, 204);
   });

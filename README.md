@@ -3,7 +3,7 @@
 App web personal (PWA instalable) para registrar comidas con kcal y macros, y llevar el peso.
 Corre entera en Cloudflare: Worker (API + archivos), base D1 (SQLite) y un cron para el recordatorio.
 
-> **English:** Macros is a personal, installable web app (PWA) for logging meals, macros and body weight. It runs entirely on Cloudflare (Worker + D1). The interface is available in Spanish and English; this README is in Spanish.
+> **English:** Macros is a personal, installable web app (PWA) for logging meals, macros and body weight. It runs entirely on Cloudflare (Worker + D1). The interface is available in Spanish, English, and Romanian; this README is in Spanish.
 
 **[Ver la presentación del proyecto →](https://macrosapp.site)**
 
@@ -23,7 +23,7 @@ Corre entera en Cloudflare: Worker (API + archivos), base D1 (SQLite) y un cron 
 - **Foto de la etiqueta**: la IA (Claude, en el servidor) lee kcal y macros; vos confirmás o corregís antes de guardar.
 - **Resumen**: anillo de kcal, barras de macros y cumplimiento de la semana.
 - **Peso**: modo libre o diario (con recordatorio y días que faltaste), media semanal contra la anterior, gráfico y estimación del mantenimiento real.
-- **Ajustes**: perfiles de objetivo por % o por gramos (Mantenimiento 2.500 y Definición 2.200 vienen cargados) e idioma (español o inglés, se guarda en la cuenta).
+- **Ajustes**: perfiles de objetivo por % o por gramos (Mantenimiento 2.500 y Definición 2.200 vienen cargados) e idioma (español, inglés o rumano, se guarda en la cuenta).
 
 ## Desarrollo local
 
@@ -73,12 +73,12 @@ En iPhone las notificaciones solo funcionan con la app instalada; activalas desd
 - **Datos**: se sincronizan por la cuenta (D1). El teléfono guarda una copia para abrir rápido y mirar sin conexión; para cargar hace falta conexión. Ajustes → Exportar baja todo en JSON.
 - **Compra única (opcional)**: con un Payment Link de Stripe que redirija a `https://tu-app/?checkout={CHECKOUT_SESSION_ID}`, la pantalla de entrada ofrece comprar el acceso y, al volver, el Worker confirma el pago contra Stripe antes de dejar crear la cuenta (una cuenta por compra). Se configura con `STRIPE_PAYMENT_LINK_URL`, `STRIPE_PAYMENT_LINK_ID` y el secreto `STRIPE_SECRET_KEY`. Las cuentas compradas tienen `AI_MONTHLY_FREE` lecturas con IA por mes; las creadas con el código de alta, `AI_MONTHLY_FREE_UNPAID` (0). Sin esas variables, la compra queda apagada y solo se entra con el código.
 - **Varios usuarios**: el código ya separa todo por usuario; el alta está cerrada con `SIGNUP_CODE`.
-- **Idiomas**: los textos viven junto al código con `tr("Guardar", "Save")` (`src/lib/i18n.ts`). La app manda el idioma en el header `x-lang` y el Worker responde los errores en ese idioma.
+- **Idiomas**: los textos viven junto al código con `tr("Guardar", "Save", "Salvează")` (`src/lib/i18n.ts`). La app manda el idioma en el header `x-lang` y el Worker responde los errores en ese idioma.
 - **Recordatorio**: un cron cada 15 minutos manda el aviso a la hora elegida (en tu zona horaria) solo si ese día no te pesaste, en modo diario.
 
 ## Alimentos genéricos
 
-La lista curada está en `scripts/generic-foods/list.mjs` (nombre en castellano e inglés, entrada del USDA, porción casera). Para agregar alimentos, sumalos a la lista, bajá el CSV de [SR Legacy](https://fdc.nal.usda.gov/download-datasets) y regenerá la tabla:
+La lista curada está en `scripts/generic-foods/list.mjs` (nombres en castellano, inglés y rumano, entrada del USDA, porción casera). Para agregar alimentos, sumalos a la lista, bajá el CSV de [SR Legacy](https://fdc.nal.usda.gov/download-datasets) y regenerá la tabla:
 
 ```bash
 npm run foods:build -- /ruta/a/FoodData_Central_sr_legacy_food_csv_2018-04

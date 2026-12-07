@@ -1,10 +1,11 @@
 import { describe, expect, it } from "vitest";
 import data from "../src/data/generic-foods.json";
 import { type GenericFood, searchGenericFoods } from "./generic-foods";
+import type { Lang } from "./i18n";
 
 const foods = data as GenericFood[];
-const names = (q: string, lang: "es" | "en" = "es", exclude: string[] = []) =>
-  searchGenericFoods(foods, q, lang, { exclude }).map((f) => (lang === "es" ? f.es : f.en));
+const names = (q: string, lang: Lang = "es", exclude: string[] = []) =>
+  searchGenericFoods(foods, q, lang, { exclude }).map((f) => f[lang]);
 
 describe("alimentos genéricos", () => {
   it("encuentra la zanahoria cruda primero", () => {
@@ -17,6 +18,16 @@ describe("alimentos genéricos", () => {
     expect(names("platano")).toContain("Banana");
     expect(names("carrot", "en")[0]).toBe("Carrot");
     expect(names("carrot", "es")[0]).toBe("Zanahoria");
+    expect(names("lamai", "ro")).toContain("Lămâie");
+    expect(names("limonada", "ro")[0]).toBe("Limonadă");
+    expect(names("cappucino", "ro")[0]).toBe("Cappuccino");
+  });
+
+  it("encuentra los productos del menú con su porción completa", () => {
+    const [booster] = searchGenericFoods(foods, "kfc booster", "ro");
+    const [plic] = searchGenericFoods(foods, "plic pui salis", "ro");
+    expect(booster).toMatchObject({ brand: "KFC", kcal: 228, serving: { g: 110 } });
+    expect(plic).toMatchObject({ brand: "Salis", kcal: 252, serving: { g: 250 } });
   });
 
   it("varias palabras y sin resultados", () => {

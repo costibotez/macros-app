@@ -10,7 +10,7 @@ import type { AppEnv } from "../types";
 import { L } from "../../shared/i18n";
 
 function dateParam(value: string) {
-  if (!isISODate(value)) throw badRequest(L("Fecha inválida", "Invalid date"));
+  if (!isISODate(value)) throw badRequest(L("Fecha inválida", "Invalid date", "Dată nevalidă"));
   return value;
 }
 
@@ -50,6 +50,6 @@ export const weightRoutes = new Hono<AppEnv>()
       .delete(schema.weightEntries)
       .where(and(eq(schema.weightEntries.userId, c.get("userId")), eq(schema.weightEntries.date, date)))
       .returning({ id: schema.weightEntries.id });
-    if (deleted.length === 0) throw notFound(L("Registro de peso", "Weight entry"));
+    if (deleted.length === 0) throw notFound(L("Registro de peso", "Weight entry", "Înregistrare a greutății"));
     return c.body(null, 204);
   });

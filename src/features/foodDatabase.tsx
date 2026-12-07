@@ -42,7 +42,7 @@ export function genericToInput(food: GenericFood): FoodInput {
   const lang = getLang();
   return {
     name: food[lang],
-    brand: null,
+    brand: food.brand ?? null,
     barcode: null,
     basis: "100g",
     servingSizeG: food.serving?.g ?? null,
@@ -51,7 +51,7 @@ export function genericToInput(food: GenericFood): FoodInput {
     proteinG: food.proteinG,
     fatG: food.fatG,
     carbsG: food.carbsG,
-    source: "generic",
+    source: food.fdcId == null ? "manual" : "generic",
     favorite: false,
   };
 }
@@ -81,7 +81,7 @@ export function GenericRow({
         <span className="block truncate font-semibold">{name}</span>
         <span className="block truncate text-sm text-ink-2">{genericAmountText(food)}</span>
       </button>
-      <AddButton label={tr(`Agregar ${name}`, `Add ${name}`)} onClick={onAdd} busy={busy} />
+      <AddButton label={tr(`Agregar ${name}`, `Add ${name}`, `Adaugă ${name}`)} onClick={onAdd} busy={busy} />
     </li>
   );
 }
@@ -107,18 +107,19 @@ export function OffSearchSheet({
   });
 
   return (
-    <Sheet open={query != null} onClose={onClose} title={tr(`“${query ?? ""}” con marca`, `“${query ?? ""}” brands`)} full>
+    <Sheet open={query != null} onClose={onClose} title={tr(`“${query ?? ""}” con marca`, `“${query ?? ""}” brands`, `Produse de marcă pentru „${query ?? ""}”`)} full>
       {search.isPending ? (
         <div className="flex items-center gap-3 py-6 text-ink-2">
-          <Spinner /> {tr("Buscando en Open Food Facts…", "Searching Open Food Facts…")}
+          <Spinner /> {tr("Buscando en Open Food Facts…", "Searching Open Food Facts…", "Se caută în Open Food Facts…")}
         </div>
       ) : search.isError ? (
-        <EmptyState title={tr("No se pudo buscar", "Search failed")}>{errorMessage(search.error)}</EmptyState>
+        <EmptyState title={tr("No se pudo buscar", "Search failed", "Căutarea a eșuat")}>{errorMessage(search.error)}</EmptyState>
       ) : search.data.hits.length === 0 ? (
-        <EmptyState title={tr("Sin resultados", "No results")}>
+        <EmptyState title={tr("Sin resultados", "No results", "Niciun rezultat")}>
           {tr(
             "Probá con otras palabras, escaneá el código o sacale foto a la etiqueta.",
             "Try other words, scan the barcode or take a photo of the label.",
+            "Încearcă alți termeni, scanează codul de bare sau fotografiază eticheta.",
           )}
         </EmptyState>
       ) : (
@@ -127,6 +128,7 @@ export function OffSearchSheet({
             {tr(
               "Base colaborativa: revisá los valores antes de guardar. Valores cada 100 g.",
               "Collaborative database: check the values before saving. Values per 100 g.",
+              "Bază de date colaborativă. Verifică valorile înainte de salvare. Valori la 100 g.",
             )}
           </p>
           <ul className="-mx-4">
@@ -136,7 +138,7 @@ export function OffSearchSheet({
                   <span className="block truncate font-semibold">{hit.name}</span>
                   <span className="block truncate text-sm text-ink-2">
                     {hit.brand ? `${hit.brand} · ` : ""}
-                    {hit.kcal != null ? `${fmtKcal(hit.kcal)} kcal` : tr("sin datos", "no data")}
+                    {hit.kcal != null ? `${fmtKcal(hit.kcal)} kcal` : tr("sin datos", "no data", "fără date")}
                   </span>
                   {hit.kcal != null && hit.proteinG != null && hit.fatG != null && hit.carbsG != null && (
                     <MacroLine macros={{ proteinG: hit.proteinG, fatG: hit.fatG, carbsG: hit.carbsG }} />

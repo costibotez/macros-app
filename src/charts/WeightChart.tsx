@@ -103,7 +103,7 @@ export function WeightChart({
           height={height}
           className="block touch-pan-y"
           role="img"
-          aria-label={tr("Gráfico de peso: pesajes diarios y media semanal", "Weight chart: daily weigh-ins and weekly average")}
+          aria-label={tr("Gráfico de peso: pesajes diarios y media semanal", "Weight chart: daily weigh-ins and weekly average", "Graficul greutății cu măsurătorile zilnice și media săptămânală")}
           onPointerDown={(e) => pick(e.clientX, e.currentTarget.getBoundingClientRect())}
           onPointerMove={(e) => {
             if (e.pointerType === "mouse" || e.buttons) pick(e.clientX, e.currentTarget.getBoundingClientRect());
@@ -230,7 +230,7 @@ export function WeightChart({
             {active.note ? <span className="text-ink-2"> · {active.note}</span> : null}
           </p>
           {activeWeek && <p className="text-ink-2 tabular">
-              {tr("Media semana", "Week average")}: {fmtKg(activeWeek.average)}
+              {tr("Media semana", "Week average", "Media săptămânii")}: {fmtKg(activeWeek.average)}
             </p>}
         </div>
       )}
@@ -268,11 +268,11 @@ export function WeightLegend() {
     <div className="flex items-center gap-4 text-xs text-ink-2">
       <span className="inline-flex items-center gap-1.5">
         <span className="inline-block size-2 rounded-full bg-muted opacity-70" aria-hidden />
-        {tr("Pesaje diario", "Daily weigh-in")}
+        {tr("Pesaje diario", "Daily weigh-in", "Cântărire zilnică")}
       </span>
       <span className="inline-flex items-center gap-1.5">
         <span className="inline-block h-[3px] w-4 rounded-full bg-accent-text" aria-hidden />
-        {tr("Media semanal", "Weekly average")}
+        {tr("Media semanal", "Weekly average", "Medie săptămânală")}
       </span>
     </div>
   );

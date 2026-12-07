@@ -10,7 +10,7 @@ export function MealPicker({ value, onChange }: { value: Meal; onChange: (meal: 
     ref.current?.querySelector<HTMLElement>('[aria-checked="true"]')?.scrollIntoView({ block: "nearest", inline: "nearest" });
   }, [value]);
   return (
-    <div ref={ref} role="radiogroup" aria-label={tr("Comida", "Meal")} className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 pb-1">
+    <div ref={ref} role="radiogroup" aria-label={tr("Comida", "Meal", "Masă")} className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 pb-1">
       {MEALS.map((m) => (
         <Chip key={m} role="radio" aria-checked={m === value} active={m === value} onClick={() => onChange(m)}>
           {mealLabel(m)}

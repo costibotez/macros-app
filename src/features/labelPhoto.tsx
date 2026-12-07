@@ -20,11 +20,11 @@ async function fileToJpegBase64(file: File): Promise<string> {
   canvas.width = width;
   canvas.height = height;
   const ctx = canvas.getContext("2d");
-  if (!ctx) throw new Error(tr("No se pudo procesar la foto", "Couldn't process the photo"));
+  if (!ctx) throw new Error(tr("No se pudo procesar la foto", "Couldn't process the photo", "Fotografia nu a putut fi procesată"));
   ctx.drawImage(bitmap, 0, 0, width, height);
   bitmap.close();
   const blob = await new Promise<Blob>((resolve, reject) =>
-    canvas.toBlob((b) => (b ? resolve(b) : reject(new Error(tr("No se pudo procesar la foto", "Couldn't process the photo")))), "image/jpeg", 0.85),
+    canvas.toBlob((b) => (b ? resolve(b) : reject(new Error(tr("No se pudo procesar la foto", "Couldn't process the photo", "Fotografia nu a putut fi procesată")))), "image/jpeg", 0.85),
   );
   const dataUrl = await new Promise<string>((resolve, reject) => {
     const reader = new FileReader();
@@ -45,11 +45,12 @@ function labelError(error: unknown): string {
     if (error.code === "not_a_label") return tr(
         "No encontré una tabla nutricional en la foto. Probá de nuevo, más cerca y con buena luz.",
         "No nutrition label found in the photo. Try again, closer and with good light.",
+        "În fotografie nu a fost găsită o etichetă nutrițională. Încearcă din nou, de mai aproape și la lumină bună.",
       );
     return error.message;
   }
-  if (error instanceof TypeError) return tr("Sin conexión: la lectura de etiquetas necesita internet.", "Offline: label reading needs an internet connection.");
-  return error instanceof Error ? error.message : tr("No se pudo leer la etiqueta.", "Couldn't read the label.");
+  if (error instanceof TypeError) return tr("Sin conexión: la lectura de etiquetas necesita internet.", "Offline: label reading needs an internet connection.", "Ești offline. Pentru a citi eticheta ai nevoie de o conexiune la internet.");
+  return error instanceof Error ? error.message : tr("No se pudo leer la etiqueta.", "Couldn't read the label.", "Eticheta nu a putut fi citită.");
 }
 
 /**

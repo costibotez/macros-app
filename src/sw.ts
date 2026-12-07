@@ -4,6 +4,7 @@
 
 import { cleanupOutdatedCaches, createHandlerBoundToURL, precacheAndRoute } from "workbox-precaching";
 import { NavigationRoute, registerRoute } from "workbox-routing";
+import { isLang, L, type Lang } from "../shared/i18n";
 
 declare let self: ServiceWorkerGlobalScope & { __WB_MANIFEST: (string | { url: string; revision: string | null })[] };
 
@@ -62,10 +63,18 @@ registerRoute(
 );
 
 // Idioma elegido en la app (lo guarda src/lib/i18n.ts en esta caché).
-async function savedLang(): Promise<"es" | "en"> {
+const REMINDER_TITLE = L("¿Te pesaste hoy?", "Did you weigh yourself today?", "Te-ai cântărit astăzi?");
+const REMINDER_BODY = L(
+  "Registrá tu peso (mejor en ayunas).",
+  "Log your weight (ideally before eating).",
+  "Înregistrează-ți greutatea, de preferat pe nemâncate.",
+);
+
+async function savedLang(): Promise<Lang> {
   try {
     const res = await (await caches.open("prefs-v1")).match("/__prefs/lang");
-    return (await res?.text()) === "en" ? "en" : "es";
+    const lang = await res?.text();
+    return isLang(lang) ? lang : "es";
   } catch {
     return "es";
   }
@@ -74,13 +83,13 @@ async function savedLang(): Promise<"es" | "en"> {
 self.addEventListener("push", (event) => {
   event.waitUntil(
     savedLang().then((lang) =>
-    self.registration.showNotification(lang === "en" ? "Did you weigh yourself today?" : "¿Te pesaste hoy?", {
-      body: lang === "en" ? "Log your weight (ideally before eating)." : "Registrá tu peso (mejor en ayunas).",
-      tag: "weigh-reminder",
-      icon: "/pwa-192x192.png",
-      badge: "/pwa-64x64.png",
-      data: { url: "/peso?registrar=1" },
-    }),
+      self.registration.showNotification(REMINDER_TITLE[lang], {
+        body: REMINDER_BODY[lang],
+        tag: "weigh-reminder",
+        icon: "/pwa-192x192.png",
+        badge: "/pwa-64x64.png",
+        data: { url: "/peso?registrar=1" },
+      }),
     ),
   );
 });

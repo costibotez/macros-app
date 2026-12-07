@@ -3,7 +3,7 @@
 // (SR Legacy, https://fdc.nal.usda.gov/download-datasets). Uso:
 //   npm run foods:build -- /ruta/a/FoodData_Central_sr_legacy_food_csv_2018-04
 import { readFileSync, writeFileSync } from "node:fs";
-import { GENERIC_FOODS } from "./list.mjs";
+import { CATALOG_PRODUCTS, GENERIC_FOODS } from "./list.mjs";
 
 const dir = process.argv[2];
 if (!dir) {
@@ -71,25 +71,29 @@ function suggest(desc) {
 const round = (n) => Math.round(n * 10) / 10;
 const out = [];
 const missing = [];
-for (const [es, en, desc, serving, aliases] of GENERIC_FOODS) {
-  // Exacta, o con el agregado "(Includes foods for USDA's Food Distribution Program)".
-  const key = desc.toLowerCase();
-  const food = byDesc.get(key) ?? byDesc.get(`${key} (includes foods for usda's food distribution program)`);
-  if (!food || food.kcal == null) {
-    missing.push(`${es} ← "${desc}"\n${suggest(desc).join("\n")}`);
-    continue;
+for (const [es, en, ro, source, serving, aliases] of GENERIC_FOODS) {
+  let food = source;
+  if (typeof source === "string") {
+    // Exacta, o con el agregado "(Includes foods for USDA's Food Distribution Program)".
+    const key = source.toLowerCase();
+    food = byDesc.get(key) ?? byDesc.get(`${key} (includes foods for usda's food distribution program)`);
+    if (!food || food.kcal == null) {
+      missing.push(`${es} ← "${source}"\n${suggest(source).join("\n")}`);
+      continue;
+    }
   }
   const entry = {
     id: `usda-${food.id}-${es.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`,
     es,
     en,
+    ro,
     kcal: round(food.kcal),
     proteinG: round(food.proteinG ?? 0),
     fatG: round(food.fatG ?? 0),
     carbsG: round(food.carbsG ?? 0),
     fdcId: food.id,
   };
-  if (serving?.length) entry.serving = { g: serving[0], es: serving[1], en: serving[2] };
+  if (serving?.length) entry.serving = { g: serving[0], es: serving[1], en: serving[2], ro: serving[3] };
   if (aliases?.length) entry.aliases = aliases;
   out.push(entry);
 }
@@ -98,6 +102,7 @@ if (missing.length) {
   console.error(`No encontré ${missing.length} descripciones del USDA:\n\n${missing.join("\n\n")}`);
   process.exit(1);
 }
+out.push(...CATALOG_PRODUCTS);
 const ids = new Set();
 for (const e of out) {
   if (ids.has(e.id)) throw new Error(`id repetido: ${e.id}`);

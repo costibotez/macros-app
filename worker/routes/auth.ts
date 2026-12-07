@@ -21,7 +21,7 @@ const MAX_FAILURES = 10;
 async function assertNotLocked(db: Database, key: string) {
   const [row] = await db.select().from(schema.loginAttempts).where(eq(schema.loginAttempts.key, key)).limit(1);
   if (row && Date.now() - row.windowStart < ATTEMPT_WINDOW_MS && row.failures >= MAX_FAILURES) {
-    throw new ApiError(429, "too_many_attempts", L("Demasiados intentos. Probá de nuevo en 15 minutos.", "Too many attempts. Try again in 15 minutes."));
+    throw new ApiError(429, "too_many_attempts", L("Demasiados intentos. Probá de nuevo en 15 minutos.", "Too many attempts. Try again in 15 minutes.", "Prea multe încercări. Încearcă din nou peste 15 minute."));
   }
 }
 
@@ -41,7 +41,7 @@ async function registerFailure(db: Database, key: string) {
 }
 
 const purchaseUsed = () =>
-  new ApiError(409, "purchase_used", L("Esa compra ya se usó para crear una cuenta. Entrá con tu email y contraseña.", "That purchase was already used to create an account. Log in with your email and password."));
+  new ApiError(409, "purchase_used", L("Esa compra ya se usó para crear una cuenta. Entrá con tu email y contraseña.", "That purchase was already used to create an account. Log in with your email and password.", "Această achiziție a fost deja folosită pentru a crea un cont. Autentifică-te cu adresa de e-mail și parola."));
 
 export const authRoutes = new Hono<AppEnv>()
   // Datos públicos para la pantalla de entrada.
@@ -64,16 +64,16 @@ export const authRoutes = new Hono<AppEnv>()
     if (body.checkoutSession != null) {
       checkout = await fetchPaidCheckout(c.env, body.checkoutSession);
       if (!checkout) {
-        throw new ApiError(403, "bad_purchase", L("No encontramos un pago válido para crear la cuenta.", "We couldn't find a valid payment to create the account."));
+        throw new ApiError(403, "bad_purchase", L("No encontramos un pago válido para crear la cuenta.", "We couldn't find a valid payment to create the account.", "Nu am găsit o plată validă pentru crearea contului."));
       }
       const [used] = await db.select({ id: schema.purchases.id }).from(schema.purchases).where(eq(schema.purchases.id, checkout.id)).limit(1);
       if (used) throw purchaseUsed();
     } else {
       const expectedCode = c.env.SIGNUP_CODE;
-      if (!expectedCode) throw new ApiError(403, "signup_closed", L("Las altas de cuentas están cerradas.", "Sign-ups are closed."));
+      if (!expectedCode) throw new ApiError(403, "signup_closed", L("Las altas de cuentas están cerradas.", "Sign-ups are closed.", "Înscrierile sunt închise."));
       if (!(await secretsEqual(body.signupCode ?? "", expectedCode))) {
-        throw new ApiError(403, "bad_signup_code", L("El código de alta no es válido.", "The sign-up code is not valid."), {
-          signupCode: "Código incorrecto",
+        throw new ApiError(403, "bad_signup_code", L("El código de alta no es válido.", "The sign-up code is not valid.", "Codul de înscriere este nevalid."), {
+          signupCode: L("Código incorrecto", "Incorrect code", "Cod incorect"),
         });
       }
     }
@@ -81,7 +81,9 @@ export const authRoutes = new Hono<AppEnv>()
     const email = body.email.toLowerCase();
     const [existing] = await db.select({ id: schema.users.id }).from(schema.users).where(eq(schema.users.email, email));
     if (existing) {
-      throw new ApiError(409, "email_taken", L("Ya existe una cuenta con ese email.", "An account with that email already exists."), { email: "Ya registrado" });
+      throw new ApiError(409, "email_taken", L("Ya existe una cuenta con ese email.", "An account with that email already exists.", "Există deja un cont cu această adresă de e-mail."), {
+        email: L("Ya registrado", "Already registered", "Adresă deja înregistrată"),
+      });
     }
 
     const now = Date.now();
@@ -147,7 +149,7 @@ export const authRoutes = new Hono<AppEnv>()
     const valid = await verifyPassword(password, user?.passwordHash ?? DUMMY_PASSWORD_HASH);
     if (!user || !valid) {
       await registerFailure(db, email);
-      throw new ApiError(401, "invalid_credentials", L("Email o contraseña incorrectos.", "Wrong email or password."));
+      throw new ApiError(401, "invalid_credentials", L("Email o contraseña incorrectos.", "Wrong email or password.", "Adresa de e-mail sau parola este greșită."));
     }
 
     await db.delete(schema.loginAttempts).where(eq(schema.loginAttempts.key, email));

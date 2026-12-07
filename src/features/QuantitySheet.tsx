@@ -67,7 +67,7 @@ export function QuantitySheet({
       title={title}
       headerAction={
         food && onEditFood ? (
-          <IconButton label={tr("Editar alimento", "Edit food")} onClick={() => onEditFood(food)}>
+          <IconButton label={tr("Editar alimento", "Edit food", "Editează alimentul")} onClick={() => onEditFood(food)}>
             <Pencil size={20} />
           </IconButton>
         ) : undefined
@@ -159,7 +159,7 @@ function QuantityForm({
       { onError: (e) => toast({ message: errorMessage(e), tone: "error" }) },
     );
     onAdded?.({ kcal: macros.kcal });
-    toast({ message: tr(`${food.name} agregado a ${mealLabel(meal)}`, `${food.name} added to ${mealLabel(meal)}`) });
+    toast({ message: tr(`${food.name} agregado a ${mealLabel(meal)}`, `${food.name} added to ${mealLabel(meal)}`, `Ai adăugat ${food.name} la ${mealLabel(meal)}`) });
     onDone();
   }
 
@@ -167,8 +167,8 @@ function QuantityForm({
     if (!entry) return;
     deleteEntries.mutate([entry], { onError: (e) => toast({ message: errorMessage(e), tone: "error" }) });
     toast({
-      message: tr(`Borraste ${entry.name}`, `Deleted ${entry.name}`),
-      action: { label: tr("Deshacer", "Undo"), onClick: () => restore.mutate([entry]) },
+      message: tr(`Borraste ${entry.name}`, `Deleted ${entry.name}`, `Ai șters ${entry.name}`),
+      action: { label: tr("Deshacer", "Undo", "Anulează"), onClick: () => restore.mutate([entry]) },
     });
     onDone();
   }
@@ -187,7 +187,7 @@ function QuantityForm({
 
       <div className="flex items-end gap-3">
         <Field
-          label={unit === "g" ? tr("Cantidad (gramos)", "Amount (grams)") : servingLabel ? tr(`Porciones (${servingLabel})`, `Servings (${servingLabel})`) : tr("Porciones", "Servings")}
+          label={unit === "g" ? tr("Cantidad (gramos)", "Amount (grams)", "Cantitate (grame)") : servingLabel ? tr(`Porciones (${servingLabel})`, `Servings (${servingLabel})`, `Porții (${servingLabel})`) : tr("Porciones", "Servings", "Porții")}
           inputMode="decimal"
           enterKeyHint="done"
           autoComplete="off"
@@ -195,20 +195,20 @@ function QuantityForm({
           value={text}
           onChange={(e) => setText(e.target.value)}
           onFocus={(e) => e.currentTarget.select()}
-          suffix={unit === "g" ? "g" : tr("porc.", "serv.")}
-          error={text && !valid ? tr("Poné una cantidad válida", "Enter a valid amount") : null}
+          suffix={unit === "g" ? "g" : tr("porc.", "serv.", "porț.")}
+          error={text && !valid ? tr("Poné una cantidad válida", "Enter a valid amount", "Introdu o cantitate validă") : null}
           className="min-w-0 flex-1"
         />
       </div>
 
       {units.length > 1 && (
         <Segmented
-          label={tr("Unidad", "Unit")}
+          label={tr("Unidad", "Unit", "Unitate")}
           value={unit}
           onChange={switchUnit}
           options={units.map((u) => ({
             value: u,
-            label: u === "g" ? tr("Gramos", "Grams") : servingG ? tr(`Porciones (${fmtNum(servingG)} g)`, `Servings (${fmtNum(servingG)} g)`) : tr("Porciones", "Servings"),
+            label: u === "g" ? tr("Gramos", "Grams", "Grame") : servingG ? tr(`Porciones (${fmtNum(servingG)} g)`, `Servings (${fmtNum(servingG)} g)`, `Porții (${fmtNum(servingG)} g)`) : tr("Porciones", "Servings", "Porții"),
           }))}
         />
       )}
@@ -223,7 +223,7 @@ function QuantityForm({
 
       <div className="rounded-3xl bg-raised/80 p-4">
         <div className="flex items-baseline justify-between">
-          <span className="text-[11px] font-bold tracking-[0.14em] text-ink-2 uppercase">{tr("Total", "Total")}</span>
+          <span className="text-[11px] font-bold tracking-[0.14em] text-ink-2 uppercase">{tr("Total", "Total", "Total")}</span>
           <span className="flex items-baseline gap-1.5 font-display text-4xl leading-none font-extrabold tracking-tight">
             {macros ? <Roll value={fmtKcal(macros.kcal)} /> : "–"} <span className="text-base font-semibold text-ink-2">kcal</span>
           </span>
@@ -233,18 +233,18 @@ function QuantityForm({
       </div>
 
       <div>
-        <p className="mb-2 text-[13px] font-semibold text-ink-2">{tr("Comida", "Meal")}</p>
+        <p className="mb-2 text-[13px] font-semibold text-ink-2">{tr("Comida", "Meal", "Masă")}</p>
         <MealPicker value={meal} onChange={setMeal} />
       </div>
 
       <div className="flex gap-2 pt-1">
         {entry && (
-          <Button variant="secondary" onClick={remove} aria-label={tr("Borrar registro", "Delete entry")} className="px-4">
+          <Button variant="secondary" onClick={remove} aria-label={tr("Borrar registro", "Delete entry", "Șterge înregistrarea")} className="px-4">
             <Trash size={20} />
           </Button>
         )}
         <Button type="submit" disabled={!valid} className="flex-1">
-          {entry ? tr("Guardar", "Save") : tr(`Agregar a ${mealLabel(meal)}`, `Add to ${mealLabel(meal)}`)}
+          {entry ? tr("Guardar", "Save", "Salvează") : tr(`Agregar a ${mealLabel(meal)}`, `Add to ${mealLabel(meal)}`, `Adaugă la ${mealLabel(meal)}`)}
         </Button>
       </div>
     </form>

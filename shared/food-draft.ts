@@ -72,7 +72,7 @@ function readNutrients(n: Record<string, unknown>, suffix: "_100g" | "_serving")
 const countKnown = (n: OffNutrients) => [n.kcal, n.proteinG, n.fatG, n.carbsG].filter((v) => v != null).length;
 
 /** Convierte un producto de la API v2 de Open Food Facts en un borrador de alimento. */
-export function draftFromOpenFoodFacts(barcode: string, product: Record<string, unknown>): FoodDraft {
+export function draftFromOpenFoodFacts(barcode: string, product: Record<string, unknown>, lang: "es" | "ro" = "es"): FoodDraft {
   const nutriments = (product.nutriments ?? {}) as Record<string, unknown>;
   const per100 = readNutrients(nutriments, "_100g");
   const perServing = readNutrients(nutriments, "_serving");
@@ -86,8 +86,10 @@ export function draftFromOpenFoodFacts(barcode: string, product: Record<string, 
   const values = useServing ? perServing : per100;
 
   const name =
-    str(product.product_name_es) ??
+    str(product[`product_name_${lang}`]) ??
     str(product.product_name) ??
+    str(product[`generic_name_${lang}`]) ??
+    str(product.product_name_es) ??
     str(product.generic_name_es) ??
     str(product.generic_name) ??
     "";

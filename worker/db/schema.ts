@@ -5,6 +5,7 @@
 import { sql } from "drizzle-orm";
 import { bigint, boolean, doublePrecision, index, integer, primaryKey, pgTable, text, uniqueIndex } from "drizzle-orm/pg-core";
 import { MEALS } from "../../shared/nutrition";
+import { LANGS } from "../../shared/i18n";
 
 const timestamps = {
   createdAt: bigint("created_at", { mode: "number" }).notNull(),
@@ -76,7 +77,7 @@ export const userSettings = pgTable("user_settings", {
   reminderEnabled: boolean("reminder_enabled").notNull().default(false),
   reminderTime: text("reminder_time").notNull().default("08:00"),
   reminderLastSentDate: text("reminder_last_sent_date"),
-  language: text("language", { enum: ["es", "en"] }).notNull().default("es"),
+  language: text("language", { enum: LANGS }).notNull().default("es"),
   updatedAt: bigint("updated_at", { mode: "number" }).notNull(),
 });
 

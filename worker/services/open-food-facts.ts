@@ -4,14 +4,16 @@ import type { RuntimeEnv } from "../types";
 
 import { draftFromOpenFoodFacts, type FoodDraft } from "../../shared/food-draft";
 import { ApiError } from "../lib/errors";
-import { L } from "../../shared/i18n";
+import { L, type Lang } from "../../shared/i18n";
 
 const FIELDS = [
   "code",
   "product_name",
   "product_name_es",
+  "product_name_ro",
   "generic_name",
   "generic_name_es",
+  "generic_name_ro",
   "brands",
   "nutriments",
   "serving_size",
@@ -19,7 +21,7 @@ const FIELDS = [
   "serving_quantity_unit",
 ].join(",");
 
-export async function lookupBarcode(env: Pick<RuntimeEnv, "OFF_USER_AGENT">, barcode: string): Promise<FoodDraft | null> {
+export async function lookupBarcode(env: Pick<RuntimeEnv, "OFF_USER_AGENT">, barcode: string, lang: Lang): Promise<FoodDraft | null> {
   const url = `https://world.openfoodfacts.org/api/v2/product/${encodeURIComponent(barcode)}.json?fields=${FIELDS}`;
   let response: Response;
   try {
@@ -29,16 +31,16 @@ export async function lookupBarcode(env: Pick<RuntimeEnv, "OFF_USER_AGENT">, bar
       cf: { cacheTtl: 6 * 3600, cacheEverything: true },
     });
   } catch {
-    throw new ApiError(504, "off_unavailable", L("Open Food Facts no responde. Probá de nuevo o cargalo a mano.", "Open Food Facts is not responding. Try again or enter it manually."));
+    throw new ApiError(504, "off_unavailable", L("Open Food Facts no responde. Probá de nuevo o cargalo a mano.", "Open Food Facts is not responding. Try again or enter it manually.", "Open Food Facts nu răspunde. Încearcă din nou sau introdu valorile manual."));
   }
 
   if (response.status === 404) return null;
   if (!response.ok) {
-    throw new ApiError(502, "off_unavailable", L("Open Food Facts no responde. Probá de nuevo o cargalo a mano.", "Open Food Facts is not responding. Try again or enter it manually."));
+    throw new ApiError(502, "off_unavailable", L("Open Food Facts no responde. Probá de nuevo o cargalo a mano.", "Open Food Facts is not responding. Try again or enter it manually.", "Open Food Facts nu răspunde. Încearcă din nou sau introdu valorile manual."));
   }
   const data = (await response.json()) as { status?: number; product?: Record<string, unknown> };
   if (data.status !== 1 || !data.product) return null;
-  return draftFromOpenFoodFacts(barcode, data.product);
+  return draftFromOpenFoodFacts(barcode, data.product, lang === "ro" ? "ro" : "es");
 }
 
 /** Resultado de la búsqueda por nombre (valores cada 100 g; null si falta). */
@@ -52,7 +54,7 @@ export interface OffSearchHit {
   carbsG: number | null;
 }
 
-const SEARCH_FIELDS = "code,product_name,product_name_es,product_name_en,brands,nutriments,countries_tags";
+const SEARCH_FIELDS = "code,product_name,product_name_es,product_name_en,product_name_ro,brands,nutriments,countries_tags";
 
 function num(value: unknown): number | null {
   const n = typeof value === "string" ? Number(value) : value;
@@ -67,14 +69,15 @@ function cleanBrand(brands: unknown): string | null {
 
 /**
  * Búsqueda por nombre en Open Food Facts (search-a-licious). Primero los productos
- * vendidos en Argentina y los que tienen las kcal cargadas.
+ * vendidos en el mercado principal del idioma y los que tienen las kcal cargadas.
  */
 export async function searchProducts(
   env: Pick<RuntimeEnv, "OFF_USER_AGENT">,
   query: string,
-  lang: "es" | "en",
+  lang: Lang,
 ): Promise<OffSearchHit[]> {
-  const params = new URLSearchParams({ q: query, page_size: "40", langs: `${lang},es,en`, fields: SEARCH_FIELDS });
+  const langs = [...new Set([lang, "es", "en"])].join(",");
+  const params = new URLSearchParams({ q: query, page_size: "40", langs, fields: SEARCH_FIELDS });
   const unavailable = () =>
     new ApiError(
       502,
@@ -82,6 +85,7 @@ export async function searchProducts(
       L(
         "Open Food Facts no responde. Probá de nuevo o cargalo a mano.",
         "Open Food Facts is not responding. Try again or enter it manually.",
+        "Open Food Facts nu răspunde. Încearcă din nou sau introdu valorile manual.",
       ),
     );
   let response: Response;
@@ -99,7 +103,7 @@ export async function searchProducts(
 
   const hits = (data.hits ?? []).flatMap((p, index) => {
     const code = typeof p.code === "string" ? p.code : null;
-    const names = [lang === "en" ? p.product_name_en : p.product_name_es, p.product_name, p.product_name_es];
+    const names = [p[`product_name_${lang}`], p.product_name, p.product_name_es, p.product_name_en];
     const name = names.find((n): n is string => typeof n === "string" && n.trim() !== "")?.trim();
     if (!code || !/^\d{6,14}$/.test(code) || !name) return [];
     const n = (p.nutriments ?? {}) as Record<string, unknown>;
@@ -113,7 +117,8 @@ export async function searchProducts(
       fatG: num(n.fat_100g),
       carbsG: num(n.carbohydrates_100g),
     };
-    const rank = (countries.includes("en:argentina") ? 0 : 2) + (hit.kcal == null ? 1 : 0);
+    const market = lang === "ro" ? "en:romania" : "en:argentina";
+    const rank = (countries.includes(market) ? 0 : 2) + (hit.kcal == null ? 1 : 0);
     return [{ hit, rank, index }];
   });
   hits.sort((a, b) => a.rank - b.rank || a.index - b.index);

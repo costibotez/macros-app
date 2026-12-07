@@ -52,11 +52,15 @@ app.route("/off", offRoutes);
 app.route("/push", pushRoutes);
 app.route("/export", exportRoutes);
 
-app.notFound((c) => c.json<ApiErrorBody>({ error: { code: "not_found", message: pick(L("Ruta inexistente", "Route not found"), requestLang(c)) } }, 404));
+app.notFound((c) => c.json<ApiErrorBody>({ error: { code: "not_found", message: pick(L("Ruta inexistente", "Route not found", "Ruta nu a fost găsită"), requestLang(c)) } }, 404));
 
 app.onError((err, c) => {
+  const lang = requestLang(c);
   if (err instanceof ApiError) {
-    return c.json<ApiErrorBody>({ error: { code: err.code, message: pick(err.text, requestLang(c)), fields: err.fields } }, err.status);
+    const fields = err.fields && Object.fromEntries(
+      Object.entries(err.fields).map(([field, text]) => [field, pick(text, lang)]),
+    );
+    return c.json<ApiErrorBody>({ error: { code: err.code, message: pick(err.text, lang), fields } }, err.status);
   }
   if (err instanceof HTTPException) {
     return c.json<ApiErrorBody>({ error: { code: "http_error", message: err.message } }, err.status);
@@ -70,6 +74,7 @@ app.onError((err, c) => {
       stack: err instanceof Error ? err.stack : undefined,
     }),
   );
-  return c.json<ApiErrorBody>({ error: { code: "internal", message: "Algo salió mal. Probá de nuevo." } }, 500);
+  const message = L("Algo salió mal. Probá de nuevo.", "Something went wrong. Try again.", "A apărut o eroare. Încearcă din nou.");
+  return c.json<ApiErrorBody>({ error: { code: "internal", message: pick(message, lang) } }, 500);
 });
 

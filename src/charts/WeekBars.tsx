@@ -11,10 +11,10 @@ import { useWidth } from "./useWidth";
 import { tr } from "../lib/i18n";
 
 const STATUS_TEXT: Record<DayStatus, () => string> = {
-  empty: () => tr("sin registros", "no entries"),
-  under: () => tr("quedaste corto", "under"),
-  "on-target": () => tr("en objetivo", "on target"),
-  over: () => tr("te pasaste", "over"),
+  empty: () => tr("sin registros", "no entries", "fără înregistrări"),
+  under: () => tr("quedaste corto", "under", "sub obiectiv"),
+  "on-target": () => tr("en objetivo", "on target", "în obiectiv"),
+  over: () => tr("te pasaste", "over", "peste obiectiv"),
 };
 
 export function StatusBadge({ status, size = 20 }: { status: DayStatus; size?: number }) {
@@ -137,7 +137,7 @@ export function WeekBars({
                 type="button"
                 onClick={() => onSelect(d.date)}
                 aria-pressed={d.date === selected}
-                aria-label={`${fmtShortDate(d.date)}: ${fmtKcal(d.totals.kcal)} kcal ${tr("de", "of")} ${fmtKcal(d.goal.kcal)}, ${STATUS_TEXT[status]()}`}
+                aria-label={`${fmtShortDate(d.date)}: ${fmtKcal(d.totals.kcal)} kcal ${tr("de", "of", "din")} ${fmtKcal(d.goal.kcal)}, ${STATUS_TEXT[status]()}`}
                 className="rounded-2xl focus-visible:outline-offset-0"
               />
             );
@@ -179,20 +179,20 @@ export function WeekLegend() {
     <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-ink-2">
       <span className="inline-flex items-center gap-1.5">
         <span className="inline-block h-3 w-2 rounded-full bg-ink opacity-30" aria-hidden />
-        {tr("kcal del día", "daily kcal")}
+        {tr("kcal del día", "daily kcal", "kcal pe zi")}
       </span>
       <span className="inline-flex items-center gap-1.5">
         <span className="inline-block w-4 border-t-[1.5px] border-dashed border-ink-2" aria-hidden />
-        {tr("objetivo", "goal")}
+        {tr("objetivo", "goal", "obiectiv")}
       </span>
       <span className="inline-flex items-center gap-1.5">
-        <StatusBadge status="on-target" size={16} /> {tr("en objetivo (±10 %)", "on target (±10%)")}
+        <StatusBadge status="on-target" size={16} /> {tr("en objetivo (±10 %)", "on target (±10%)", "în obiectiv (±10%)")}
       </span>
       <span className="inline-flex items-center gap-1.5">
-        <StatusBadge status="over" size={16} /> {tr("te pasaste", "over")}
+        <StatusBadge status="over" size={16} /> {tr("te pasaste", "over", "peste obiectiv")}
       </span>
       <span className="inline-flex items-center gap-1.5">
-        <StatusBadge status="under" size={16} /> {tr("quedaste corto", "under")}
+        <StatusBadge status="under" size={16} /> {tr("quedaste corto", "under", "sub obiectiv")}
       </span>
     </div>
   );

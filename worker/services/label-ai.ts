@@ -8,14 +8,18 @@ import { z } from "zod";
 import type { AiProvider } from "../../shared/api";
 import { LABEL_SYSTEM_PROMPT, type LabelExtraction, LabelExtractionSchema } from "../../shared/label";
 import { ApiError } from "../lib/errors";
-import { L } from "../../shared/i18n";
+import { L, type Lang } from "../../shared/i18n";
 
 const DEFAULT_ANTHROPIC_MODEL = "claude-sonnet-5-5";
 const DEFAULT_OPENAI_MODEL = "gpt-6-luna";
 /** Un JSON de etiqueta ocupa unos cientos de tokens; el resto es margen para razonar. */
 const MAX_OUTPUT_TOKENS = 4000;
 const TIMEOUT_MS = 90_000;
-const USER_TEXT = "Transcribí la información nutricional de esta etiqueta.";
+const USER_TEXT = L(
+  "Transcribí la información nutricional de esta etiqueta. Escribí las notas en español.",
+  "Transcribe the nutrition facts on this label. Write any notes in English.",
+  "Transcrie informațiile nutriționale de pe etichetă. Scrie eventualele note în română.",
+);
 
 export type LabelMediaType = "image/jpeg" | "image/png" | "image/webp";
 
@@ -29,27 +33,27 @@ export interface LabelReader {
 
 const errors = {
   badKey: () =>
-    new ApiError(422, "label_bad_key", L("Tu API key no funciona. Revisala en Ajustes.", "Your API key doesn't work. Check it in Settings.")),
+    new ApiError(422, "label_bad_key", L("Tu API key no funciona. Revisala en Ajustes.", "Your API key doesn't work. Check it in Settings.", "Cheia ta API nu funcționează. Verific-o în Setări.")),
   misconfigured: () =>
-    new ApiError(503, "label_misconfigured", L("La lectura con IA no está bien configurada (API key).", "AI reading is misconfigured (API key).")),
+    new ApiError(503, "label_misconfigured", L("La lectura con IA no está bien configurada (API key).", "AI reading is misconfigured (API key).", "Citirea cu AI este configurată incorect (cheia API).")),
   rateLimited: () =>
-    new ApiError(429, "label_rate_limited", L("La IA está saturada. Probá de nuevo en un rato.", "The AI is busy. Try again in a while.")),
+    new ApiError(429, "label_rate_limited", L("La IA está saturada. Probá de nuevo en un rato.", "The AI is busy. Try again in a while.", "Serviciul AI este ocupat. Încearcă din nou peste puțin timp.")),
   badImage: () =>
-    new ApiError(422, "label_bad_image", L("No se pudo procesar la foto. Probá con otra.", "The photo couldn't be processed. Try another one.")),
-  timeout: () => new ApiError(504, "label_timeout", L("La IA tardó demasiado. Probá de nuevo.", "The AI took too long. Try again.")),
+    new ApiError(422, "label_bad_image", L("No se pudo procesar la foto. Probá con otra.", "The photo couldn't be processed. Try another one.", "Fotografia nu a putut fi procesată. Încearcă alta.")),
+  timeout: () => new ApiError(504, "label_timeout", L("La IA tardó demasiado. Probá de nuevo.", "The AI took too long. Try again.", "Serviciul AI a răspuns prea greu. Încearcă din nou.")),
   failed: () =>
-    new ApiError(502, "label_failed", L("La IA no respondió bien. Probá de nuevo o cargalo a mano.", "The AI didn't respond properly. Try again or enter it manually.")),
+    new ApiError(502, "label_failed", L("La IA no respondió bien. Probá de nuevo o cargalo a mano.", "The AI didn't respond properly. Try again or enter it manually.", "Serviciul AI nu a răspuns corect. Încearcă din nou sau introdu valorile manual.")),
   refused: () =>
-    new ApiError(422, "label_refused", L("No se pudo leer esta foto. Probá con otra o cargalo a mano.", "This photo couldn't be read. Try another one or enter it manually.")),
+    new ApiError(422, "label_refused", L("No se pudo leer esta foto. Probá con otra o cargalo a mano.", "This photo couldn't be read. Try another one or enter it manually.", "Fotografia nu a putut fi citită. Încearcă alta sau introdu valorile manual.")),
   unreadable: () =>
-    new ApiError(502, "label_unreadable", L("No pude leer los valores. Probá de nuevo o cargalo a mano.", "I couldn't read the values. Try again or enter them manually.")),
+    new ApiError(502, "label_unreadable", L("No pude leer los valores. Probá de nuevo o cargalo a mano.", "I couldn't read the values. Try again or enter them manually.", "Valorile nu au putut fi citite. Încearcă din nou sau introdu-le manual.")),
 };
 
-export function readNutritionLabel(reader: LabelReader, image: string, mediaType: LabelMediaType): Promise<LabelExtraction> {
-  return reader.provider === "openai" ? readWithOpenAI(reader, image, mediaType) : readWithClaude(reader, image, mediaType);
+export function readNutritionLabel(reader: LabelReader, image: string, mediaType: LabelMediaType, lang: Lang): Promise<LabelExtraction> {
+  return reader.provider === "openai" ? readWithOpenAI(reader, image, mediaType, lang) : readWithClaude(reader, image, mediaType, lang);
 }
 
-async function readWithClaude(reader: LabelReader, image: string, mediaType: LabelMediaType): Promise<LabelExtraction> {
+async function readWithClaude(reader: LabelReader, image: string, mediaType: LabelMediaType, lang: Lang): Promise<LabelExtraction> {
   const client = new Anthropic({ apiKey: reader.apiKey, maxRetries: 1, timeout: TIMEOUT_MS });
 
   let response;
@@ -67,7 +71,7 @@ async function readWithClaude(reader: LabelReader, image: string, mediaType: Lab
           role: "user",
           content: [
             { type: "image", source: { type: "base64", media_type: mediaType, data: image } },
-            { type: "text", text: USER_TEXT },
+            { type: "text", text: USER_TEXT[lang] },
           ],
         },
       ],
@@ -95,7 +99,7 @@ export function labelJsonSchema(): Record<string, unknown> {
 }
 
 /** Cuerpo del pedido a la Responses API de OpenAI. */
-export function openAiRequestBody(model: string, image: string, mediaType: LabelMediaType): Record<string, unknown> {
+export function openAiRequestBody(model: string, image: string, mediaType: LabelMediaType, lang: Lang = "es"): Record<string, unknown> {
   return {
     model,
     instructions: LABEL_SYSTEM_PROMPT,
@@ -104,7 +108,7 @@ export function openAiRequestBody(model: string, image: string, mediaType: Label
         role: "user",
         content: [
           { type: "input_image", image_url: `data:${mediaType};base64,${image}` },
-          { type: "input_text", text: USER_TEXT },
+          { type: "input_text", text: USER_TEXT[lang] },
         ],
       },
     ],
@@ -131,13 +135,13 @@ export function openAiOutput(body: unknown): { text: string | null; refused: boo
   return { text: text || null, refused };
 }
 
-async function readWithOpenAI(reader: LabelReader, image: string, mediaType: LabelMediaType): Promise<LabelExtraction> {
+async function readWithOpenAI(reader: LabelReader, image: string, mediaType: LabelMediaType, lang: Lang): Promise<LabelExtraction> {
   let res: Response;
   try {
     res = await fetch("https://api.openai.com/v1/responses", {
       method: "POST",
       headers: { authorization: `Bearer ${reader.apiKey}`, "content-type": "application/json" },
-      body: JSON.stringify(openAiRequestBody(reader.model || DEFAULT_OPENAI_MODEL, image, mediaType)),
+      body: JSON.stringify(openAiRequestBody(reader.model || DEFAULT_OPENAI_MODEL, image, mediaType, lang)),
       signal: AbortSignal.timeout(TIMEOUT_MS),
     });
   } catch {
