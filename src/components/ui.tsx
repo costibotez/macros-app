@@ -128,7 +128,7 @@ export function IconTile({
   );
 }
 
-export function Spinner({ label = tr("Cargando", "Loading") }: { label?: string }) {
+export function Spinner({ label = tr("Cargando", "Loading", "Se încarcă") }: { label?: string }) {
   return (
     <div className="grid place-items-center py-10 text-accent-text" role="status">
       <LoaderCircle className="animate-spin" size={26} aria-hidden />
@@ -138,7 +138,7 @@ export function Spinner({ label = tr("Cargando", "Loading") }: { label?: string 
 }
 
 /** Bloques con brillo mientras llegan los datos (mismo lugar que el contenido real). */
-export function Skeleton({ heights, label = tr("Cargando", "Loading") }: { heights: number[]; label?: string }) {
+export function Skeleton({ heights, label = tr("Cargando", "Loading", "Se încarcă") }: { heights: number[]; label?: string }) {
   return (
     <div className="space-y-3" role="status">
       {heights.map((h, i) => (

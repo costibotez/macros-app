@@ -13,7 +13,7 @@ import { Sheet } from "../components/Sheet";
 import { useToast } from "../components/Toast";
 import { AddButton, Button, EmptyState, IconTile, Roll, SearchField, Segmented, Spinner } from "../components/ui";
 import { api, errorMessage } from "../lib/api";
-import { fmtKcal, fmtQuantity, normalizeText, pluralize } from "../lib/format";
+import { fmtInt, fmtKcal, fmtQuantity, normalizeText, pluralize } from "../lib/format";
 import {
   useAddEntry,
   useDeleteEntries,
@@ -195,7 +195,7 @@ export function AddFlow({
     toast({
       message: `${food.name} · ${fmtQuantity(quantity, unit, food.servingLabel)} → ${mealLabel(meal)}`,
       action: {
-        label: tr("Deshacer", "Undo"),
+        label: tr("Deshacer", "Undo", "Anulează"),
         onClick: () => {
           bump(kcal, -1);
           promise.then((entry) => deleteEntries.mutate([entry])).catch(() => {});
@@ -215,7 +215,7 @@ export function AddFlow({
     toast({
       message: `${template.name} → ${mealLabel(meal)}`,
       action: {
-        label: tr("Deshacer", "Undo"),
+        label: tr("Deshacer", "Undo", "Anulează"),
         onClick: () => {
           bump(kcal, -1);
           promise.then((entries) => deleteEntries.mutate(entries)).catch(() => {});
@@ -240,7 +240,7 @@ export function AddFlow({
             draft: res.draft,
             notes: res.draft.complete
               ? null
-              : tr("Faltan valores: completalos a mano o con la foto de la etiqueta.", "Some values are missing: fill them in by hand or with a photo of the label."),
+              : tr("Faltan valores: completalos a mano o con la foto de la etiqueta.", "Some values are missing: fill them in by hand or with a photo of the label.", "Lipsesc unele valori. Completează-le manual sau fotografiază eticheta."),
           },
         });
       } else {
@@ -258,12 +258,16 @@ export function AddFlow({
       <Sheet
         open={open}
         onClose={onClose}
-        title={tr("Agregar", "Add")}
+        title={tr("Agregar", "Add", "Adaugă")}
         full
         footer={
           added.count > 0 ? (
             <Button className="pop-in w-full" onClick={onClose}>
-              {tr("Listo", "Done")} · {pluralize(added.count, tr("agregado", "added"), tr("agregados", "added"))} ·{" "}
+              {tr("Listo", "Done", "Gata")} · {tr(
+                pluralize(added.count, "agregado", "agregados"),
+                pluralize(added.count, "added", "added"),
+                `Adăugate: ${fmtInt(added.count)}`,
+              )} ·{" "}
               <Roll value={fmtKcal(added.kcal)} /> kcal
             </Button>
           ) : undefined
@@ -274,41 +278,41 @@ export function AddFlow({
           <MealPicker value={meal} onChange={setMeal} />
 
           <div className="grid grid-cols-4 gap-2">
-            <ActionTile color="var(--protein)" icon={<ScanBarcode size={22} />} label={tr("Código", "Barcode")} onClick={() => setSub({ kind: "scanner" })} />
+            <ActionTile color="var(--protein)" icon={<ScanBarcode size={22} />} label={tr("Código", "Barcode", "Cod de bare")} onClick={() => setSub({ kind: "scanner" })} />
             <ActionTile
               color="var(--accent-text)"
               icon={label.reading ? <LoaderCircle size={22} className="animate-spin" /> : <Camera size={22} />}
-              label={tr("Etiqueta", "Label")}
+              label={tr("Etiqueta", "Label", "Etichetă")}
               disabled={!labelScanEnabled || label.reading}
               onClick={() => label.pick()}
             />
             <ActionTile
               color="var(--carbs)"
               icon={<Plus size={22} strokeWidth={2.5} />}
-              label={tr("Nuevo", "New")}
+              label={tr("Nuevo", "New", "Nou")}
               onClick={() => setSub({ kind: "editor", initial: { draft: { ...emptyDraft(null), name: query.trim() } } })}
             />
-            <ActionTile color="var(--fat)" icon={<Zap size={22} />} label={tr("Rápida", "Quick")} onClick={() => setSub({ kind: "quick" })} />
+            <ActionTile color="var(--fat)" icon={<Zap size={22} />} label={tr("Rápida", "Quick", "Rapid")} onClick={() => setSub({ kind: "quick" })} />
           </div>
           {!labelScanEnabled && (
-            <p className="text-xs text-ink-2">{tr("La lectura de etiquetas está apagada. Cargá tu API key en Ajustes para usarla.", "Label reading is off. Add your API key in Settings to use it.")}</p>
+            <p className="text-xs text-ink-2">{tr("La lectura de etiquetas está apagada. Cargá tu API key en Ajustes para usarla.", "Label reading is off. Add your API key in Settings to use it.", "Citirea etichetelor este dezactivată. Adaugă cheia API în Setări pentru a o folosi.")}</p>
           )}
 
           <SearchField
-            placeholder={tab === "foods" ? tr("Buscar alimento", "Search foods") : tr("Buscar comida guardada", "Search saved meals")}
-            aria-label={tr("Buscar", "Search")}
+            placeholder={tab === "foods" ? tr("Buscar alimento", "Search foods", "Caută alimente") : tr("Buscar comida guardada", "Search saved meals", "Caută mese salvate")}
+            aria-label={tr("Buscar", "Search", "Caută")}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
           />
 
           <Segmented
-            label={tr("Lista", "List")}
+            label={tr("Lista", "List", "Listă")}
             size="sm"
             value={tab}
             onChange={setTab}
             options={[
-              { value: "foods", label: `${tr("Alimentos", "Foods")}${foods.data ? ` (${foods.data.length})` : ""}` },
-              { value: "templates", label: `${tr("Comidas guardadas", "Saved meals")}${templates.data ? ` (${templates.data.length})` : ""}` },
+              { value: "foods", label: `${tr("Alimentos", "Foods", "Alimente")}${foods.data ? ` (${foods.data.length})` : ""}` },
+              { value: "templates", label: `${tr("Comidas guardadas", "Saved meals", "Mese salvate")}${templates.data ? ` (${templates.data.length})` : ""}` },
             ]}
           />
 
@@ -321,7 +325,7 @@ export function AddFlow({
               <IconTile color="var(--protein)">
                 <ScanBarcode size={19} />
               </IconTile>
-              {tr("Buscar el código", "Look up barcode")} {query.trim()}
+              {tr("Buscar el código", "Look up barcode", "Caută după codul de bare")} {query.trim()}
             </button>
           )}
 
@@ -329,16 +333,16 @@ export function AddFlow({
             foods.isPending ? (
               <Spinner />
             ) : foodList.length === 0 && genericList.length === 0 && tokens.length === 0 ? (
-              <EmptyState title={tokens.length ? tr("No encontré ese alimento", "No matching food") : tr("Todavía no guardaste alimentos", "No saved foods yet")}>
+              <EmptyState title={tokens.length ? tr("No encontré ese alimento", "No matching food", "Niciun aliment nu corespunde căutării") : tr("Todavía no guardaste alimentos", "No saved foods yet", "Nu ai salvat încă niciun aliment")}>
                 {tokens.length
-                  ? tr("Crealo con “Nuevo”, escaneá el código o sacale foto a la etiqueta.", "Create it with “New”, scan the barcode or take a photo of the label.")
-                  : tr("Cargá los que más comés (churrasco, arroz, huevos, pollo…) y después se agregan en un toque.", "Add the ones you eat most (steak, rice, eggs, chicken…) and log them with one tap.")}
+                  ? tr("Crealo con “Nuevo”, escaneá el código o sacale foto a la etiqueta.", "Create it with “New”, scan the barcode or take a photo of the label.", "Alege „Nou”, scanează codul de bare sau fotografiază eticheta.")
+                  : tr("Cargá los que más comés (churrasco, arroz, huevos, pollo…) y después se agregan en un toque.", "Add the ones you eat most (steak, rice, eggs, chicken…) and log them with one tap.", "Adaugă alimentele pe care le consumi cel mai des (friptură, orez, ouă, pui…) și înregistrează-le cu o singură atingere.")}
               </EmptyState>
             ) : (
               <div className="space-y-4">
                 {foodList.length > 0 && (
                   <section>
-                    {genericList.length > 0 && <ListHeading>{tr("Tus alimentos", "Your foods")}</ListHeading>}
+                    {genericList.length > 0 && <ListHeading>{tr("Tus alimentos", "Your foods", "Alimentele tale")}</ListHeading>}
                     <ul className="-mx-4">
                       {foodList.map((food) => (
                         <FoodRow
@@ -353,7 +357,7 @@ export function AddFlow({
                 )}
                 {genericList.length > 0 && (
                   <section>
-                    <ListHeading>{tr("Base de alimentos", "Food database")}</ListHeading>
+                    <ListHeading>{tr("Base de alimentos", "Food database", "Bază de date cu alimente")}</ListHeading>
                     <ul className="-mx-4">
                       {genericList.map((g) => (
                         <GenericRow
@@ -368,10 +372,11 @@ export function AddFlow({
                   </section>
                 )}
                 {tokens.length > 0 && foodList.length === 0 && genericList.length === 0 && (
-                  <EmptyState title={tr("No encontré ese alimento", "No matching food")}>
+                  <EmptyState title={tr("No encontré ese alimento", "No matching food", "Niciun aliment nu corespunde căutării")}>
                     {tr(
                       "Buscalo entre los productos con marca, crealo con “Nuevo”, escaneá el código o sacale foto a la etiqueta.",
                       "Search branded products, create it with “New”, scan the barcode or take a photo of the label.",
+                      "Caută produse de marcă, alege „Nou”, scanează codul de bare sau fotografiază eticheta.",
                     )}
                   </EmptyState>
                 )}
@@ -385,7 +390,7 @@ export function AddFlow({
                       <Globe size={19} />
                     </IconTile>
                     <span className="min-w-0">
-                      {tr(`Buscar “${query.trim()}” en productos con marca`, `Search “${query.trim()}” in branded products`)}
+                      {tr(`Buscar “${query.trim()}” en productos con marca`, `Search “${query.trim()}” in branded products`, `Caută „${query.trim()}” printre produsele de marcă`)}
                       <span className="block text-xs font-normal text-ink-2">Open Food Facts</span>
                     </span>
                   </button>
@@ -395,8 +400,8 @@ export function AddFlow({
           ) : templates.isPending ? (
             <Spinner />
           ) : templateList.length === 0 ? (
-            <EmptyState title={tr("Sin comidas guardadas", "No saved meals")}>
-              {tr("Desde Comidas, en el menú de cada comida, elegí “Guardar como comida guardada” para cargarla entera en un toque.", "In Meals, open a meal’s menu and choose “Save as saved meal” to log it whole with one tap.")}
+            <EmptyState title={tr("Sin comidas guardadas", "No saved meals", "Nicio masă salvată")}>
+              {tr("Desde Comidas, en el menú de cada comida, elegí “Guardar como comida guardada” para cargarla entera en un toque.", "In Meals, open a meal’s menu and choose “Save as saved meal” to log it whole with one tap.", "În Mese, deschide meniul unei mese și alege „Salvează masa” ca să o poți înregistra cu o singură atingere.")}
             </EmptyState>
           ) : (
             <ul className="-mx-4">
@@ -427,7 +432,7 @@ export function AddFlow({
         open={sub?.kind === "editor"}
         onClose={closeSub}
         initial={sub?.kind === "editor" ? sub.initial : null}
-        submitLabel={tr("Guardar y elegir cantidad", "Save and choose amount")}
+        submitLabel={tr("Guardar y elegir cantidad", "Save and choose amount", "Salvează și alege cantitatea")}
         onSaved={(food) => setSub({ kind: "quantity", food })}
       />
 
@@ -435,19 +440,19 @@ export function AddFlow({
 
       <ScannerSheet open={sub?.kind === "scanner"} onClose={closeSub} onCode={handleCode} />
 
-      <Sheet open={sub?.kind === "lookup"} onClose={closeSub} title={tr("Buscando producto", "Looking up product")}>
+      <Sheet open={sub?.kind === "lookup"} onClose={closeSub} title={tr("Buscando producto", "Looking up product", "Se caută produsul")}>
         <div className="flex items-center gap-3 py-6 text-ink-2">
           <LoaderCircle className="animate-spin" size={22} />
-          {tr("Buscando", "Looking up")} {sub?.kind === "lookup" ? sub.barcode : ""} {tr("en Open Food Facts…", "on Open Food Facts…")}
+          {tr("Buscando", "Looking up", "Se caută")} {sub?.kind === "lookup" ? sub.barcode : ""} {tr("en Open Food Facts…", "on Open Food Facts…", "în Open Food Facts…")}
         </div>
       </Sheet>
 
-      <Sheet open={sub?.kind === "notFound"} onClose={closeSub} title={tr("No lo encontré", "Not found")}>
+      <Sheet open={sub?.kind === "notFound"} onClose={closeSub} title={tr("No lo encontré", "Not found", "Nu a fost găsit")}>
         {sub?.kind === "notFound" && (
           <div className="space-y-3 pt-1">
             <p className="text-ink-2">
-              {sub.error ?? tr(`El código ${sub.barcode} no está en Open Food Facts.`, `Barcode ${sub.barcode} isn’t on Open Food Facts.`)}{" "}
-              {tr("Cargalo una vez y queda guardado con su código para la próxima.", "Add it once and it’s saved with its barcode for next time.")}
+              {sub.error ?? tr(`El código ${sub.barcode} no está en Open Food Facts.`, `Barcode ${sub.barcode} isn’t on Open Food Facts.`, `Codul de bare ${sub.barcode} nu apare în Open Food Facts.`)}{" "}
+              {tr("Cargalo una vez y queda guardado con su código para la próxima.", "Add it once and it’s saved with its barcode for next time.", "Adaugă produsul, iar codul de bare va fi salvat pentru data viitoare.")}
             </p>
             {labelScanEnabled && (
               <Button
@@ -458,7 +463,7 @@ export function AddFlow({
                   label.pick(barcode);
                 }}
               >
-                <Camera size={20} /> {tr("Sacar foto de la etiqueta", "Take a photo of the label")}
+                <Camera size={20} /> {tr("Sacar foto de la etiqueta", "Take a photo of the label", "Fotografiază eticheta")}
               </Button>
             )}
             <Button
@@ -466,7 +471,7 @@ export function AddFlow({
               className="w-full"
               onClick={() => setSub({ kind: "editor", initial: { draft: emptyDraft(sub.barcode) } })}
             >
-              {tr("Cargar a mano", "Enter manually")}
+              {tr("Cargar a mano", "Enter manually", "Introdu manual")}
             </Button>
           </div>
         )}
@@ -488,10 +493,10 @@ export function AddFlow({
         }}
       />
 
-      <Sheet open={label.reading && sub == null} onClose={() => {}} title={tr("Leyendo la etiqueta", "Reading the label")}>
+      <Sheet open={label.reading && sub == null} onClose={() => {}} title={tr("Leyendo la etiqueta", "Reading the label", "Se citește eticheta")}>
         <div className="flex items-center gap-3 py-6 text-ink-2">
           <LoaderCircle className="animate-spin" size={22} />
-          {tr("Leyendo calorías y macros… puede tardar unos segundos.", "Reading calories and macros… this may take a few seconds.")}
+          {tr("Leyendo calorías y macros… puede tardar unos segundos.", "Reading calories and macros… this may take a few seconds.", "Se citesc caloriile și macronutrienții… Poate dura câteva secunde.")}
         </div>
       </Sheet>
     </>
@@ -537,7 +542,7 @@ function FoodRow({ food, onOpen, onAdd }: { food: FoodDTO; onOpen: () => void; o
     <li className="flex items-center gap-1 border-b border-line pr-3 pl-4 last:border-b-0">
       <button type="button" onClick={onOpen} className="min-w-0 flex-1 py-3 text-left">
         <span className="flex items-center gap-1.5 font-semibold">
-          {food.favorite && <Star size={14} className="shrink-0 fill-current text-warning" aria-label={tr("Favorito", "Favorite")} />}
+          {food.favorite && <Star size={14} className="shrink-0 fill-current text-warning" aria-label={tr("Favorito", "Favorite", "Favorit")} />}
           <span className="truncate">{food.name}</span>
         </span>
         <span className="block truncate text-sm text-ink-2">
@@ -546,7 +551,7 @@ function FoodRow({ food, onOpen, onAdd }: { food: FoodDTO; onOpen: () => void; o
         </span>
       </button>
       <AddButton
-        label={tr(`Agregar ${fmtQuantity(quantity, unit, food.servingLabel)} de ${food.name}`, `Add ${fmtQuantity(quantity, unit, food.servingLabel)} of ${food.name}`)}
+        label={tr(`Agregar ${fmtQuantity(quantity, unit, food.servingLabel)} de ${food.name}`, `Add ${fmtQuantity(quantity, unit, food.servingLabel)} of ${food.name}`, `Adaugă ${fmtQuantity(quantity, unit, food.servingLabel)} din ${food.name}`)}
         onClick={onAdd}
       />
     </li>
@@ -560,11 +565,11 @@ function TemplateRow({ template, onOpen, onAdd }: { template: MealTemplateDTO; o
       <button type="button" onClick={onOpen} className="min-w-0 flex-1 py-3 text-left">
         <span className="block truncate font-semibold">{template.name}</span>
         <span className="block truncate text-sm text-ink-2">
-          {pluralize(template.items.length, tr("alimento", "food"), tr("alimentos", "foods"))} ·{" "}
+          {pluralize(template.items.length, tr("alimento", "food", "aliment"), tr("alimentos", "foods", "alimente"))} ·{" "}
           <span className="font-semibold text-ink tabular">{fmtKcal(totals.kcal)} kcal</span>
         </span>
       </button>
-      <AddButton label={tr(`Agregar ${template.name}`, `Add ${template.name}`)} onClick={onAdd} />
+      <AddButton label={tr(`Agregar ${template.name}`, `Add ${template.name}`, `Adaugă ${template.name}`)} onClick={onAdd} />
     </li>
   );
 }
@@ -604,11 +609,11 @@ function TemplateSheet({
             <MacroLine macros={totals} className="text-sm" />
             <span className="font-display text-xl font-bold tabular">{fmtKcal(totals.kcal)} kcal</span>
           </div>
-          <Notice>{tr("Si cambiaste algún alimento, se carga con sus valores actuales.", "If you changed a food, it’s logged with its current values.")}</Notice>
+          <Notice>{tr("Si cambiaste algún alimento, se carga con sus valores actuales.", "If you changed a food, it’s logged with its current values.", "Dacă ai modificat un aliment, acesta va fi înregistrat cu valorile actuale.")}</Notice>
           <div className="flex gap-2">
             <Button
               variant={confirm ? "danger" : "secondary"}
-              aria-label={tr("Eliminar comida guardada", "Delete saved meal")}
+              aria-label={tr("Eliminar comida guardada", "Delete saved meal", "Șterge masa salvată")}
               className={confirm ? "" : "px-4"}
               onClick={() => {
                 if (!confirm) {
@@ -616,17 +621,17 @@ function TemplateSheet({
                   return;
                 }
                 remove.mutate(template.id, {
-                  onSuccess: () => toast({ message: tr(`Eliminaste “${template.name}”`, `Deleted “${template.name}”`) }),
+                  onSuccess: () => toast({ message: tr(`Eliminaste “${template.name}”`, `Deleted “${template.name}”`, `Ai șters „${template.name}”`) }),
                   onError: (e) => toast({ message: errorMessage(e), tone: "error" }),
                 });
                 onClose();
               }}
             >
               <Trash size={20} />
-              {confirm && tr("¿Eliminar?", "Delete?")}
+              {confirm && tr("¿Eliminar?", "Delete?", "Ștergi?")}
             </Button>
             <Button className="flex-1" onClick={() => onAdd(template)}>
-              {tr("Cargar en", "Log to")} {mealLabel(meal)}
+              {tr("Cargar en", "Log to", "Înregistrează în")} {mealLabel(meal)}
             </Button>
           </div>
         </div>

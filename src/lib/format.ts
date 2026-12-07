@@ -49,15 +49,18 @@ export function toInputValue(n: number | null | undefined): string {
 const WEEKDAYS = {
   es: ["dom", "lun", "mar", "mié", "jue", "vie", "sáb"],
   en: ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"],
+  ro: ["dum.", "lun.", "mar.", "mie.", "joi", "vin.", "sâm."],
 };
 const WEEKDAYS_LONG = {
   es: ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"],
   en: ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"],
+  ro: ["duminică", "luni", "marți", "miercuri", "joi", "vineri", "sâmbătă"],
 };
-const WEEKDAY_LETTER = { es: ["D", "L", "M", "M", "J", "V", "S"], en: ["S", "M", "T", "W", "T", "F", "S"] };
+const WEEKDAY_LETTER = { es: ["D", "L", "M", "M", "J", "V", "S"], en: ["S", "M", "T", "W", "T", "F", "S"], ro: ["D", "L", "M", "M", "J", "V", "S"] };
 const MONTHS = {
   es: ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"],
   en: ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"],
+  ro: ["ian.", "feb.", "mar.", "apr.", "mai", "iun.", "iul.", "aug.", "sept.", "oct.", "nov.", "dec."],
 };
 
 function parts(date: ISODate) {
@@ -69,7 +72,7 @@ function parts(date: ISODate) {
 export function fmtDayMonth(date: ISODate): string {
   const { m, d } = parts(date);
   const lang = getLang();
-  return lang === "en" ? `${MONTHS.en[m - 1]} ${d}` : `${d} ${MONTHS.es[m - 1]}`;
+  return lang === "en" ? `${MONTHS.en[m - 1]} ${d}` : `${d} ${MONTHS[lang][m - 1]}`;
 }
 
 /** "jue 26 nov" */
@@ -82,7 +85,7 @@ export function fmtNumericDate(date: ISODate): string {
   const { y, m, d } = parts(date);
   const dd = String(d).padStart(2, "0");
   const mm = String(m).padStart(2, "0");
-  return getLang() === "en" ? `${mm}/${dd}/${y}` : `${dd}/${mm}/${y}`;
+  return tr(`${dd}/${mm}/${y}`, `${mm}/${dd}/${y}`, `${dd}.${mm}.${y}`);
 }
 
 export function weekdayLetter(date: ISODate): string {
@@ -96,9 +99,9 @@ export function weekdayLong(date: ISODate): string {
 /** "Hoy", "Ayer", "Mañana" o "jue 26 nov". */
 export function fmtRelativeDay(date: ISODate, today: ISODate): string {
   const diff = diffDays(date, today);
-  if (diff === 0) return tr("Hoy", "Today");
-  if (diff === -1) return tr("Ayer", "Yesterday");
-  if (diff === 1) return tr("Mañana", "Tomorrow");
+  if (diff === 0) return tr("Hoy", "Today", "Astăzi");
+  if (diff === -1) return tr("Ayer", "Yesterday", "Ieri");
+  if (diff === 1) return tr("Mañana", "Tomorrow", "Mâine");
   const label = fmtShortDate(date);
   return parts(date).y === parts(today).y ? label : `${label} ${parts(date).y}`;
 }
@@ -109,19 +112,21 @@ export function fmtWeekRange(start: ISODate): string {
   const a = parts(start);
   const b = parts(end);
   if (a.m !== b.m) return `${fmtDayMonth(start)} – ${fmtDayMonth(end)}`;
-  return getLang() === "en" ? `${MONTHS.en[b.m - 1]} ${a.d} – ${b.d}` : `${a.d} – ${b.d} ${MONTHS.es[b.m - 1]}`;
+  const lang = getLang();
+  return lang === "en" ? `${MONTHS.en[b.m - 1]} ${a.d} – ${b.d}` : `${a.d} – ${b.d} ${MONTHS[lang][b.m - 1]}`;
 }
 
 export function pluralize(n: number, one: string, many: string): string {
-  return `${fmtInt(n)} ${n === 1 ? one : many}`;
+  const de = getLang() === "ro" && n >= 20 && (n % 100 === 0 || n % 100 >= 20) ? "de " : "";
+  return `${fmtInt(n)} ${de}${n === 1 ? one : many}`;
 }
 
 /** Texto de la cantidad de un registro: "150 g", "1 porción (taza)". */
 export function fmtQuantity(quantity: number, unit: "g" | "serving" | "quick", servingLabel?: string | null): string {
-  if (unit === "quick") return tr("carga rápida", "quick add");
+  if (unit === "quick") return tr("carga rápida", "quick add", "înregistrare rapidă");
   if (unit === "g") return `${fmtNum(quantity)} g`;
   const n = fmtNum(quantity);
-  const word = quantity === 1 ? tr("porción", "serving") : tr("porciones", "servings");
+  const word = quantity === 1 ? tr("porción", "serving", "porție") : tr("porciones", "servings", "porții");
   return servingLabel ? `${n} ${word} (${servingLabel})` : `${n} ${word}`;
 }
 

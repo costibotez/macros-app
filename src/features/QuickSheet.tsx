@@ -32,7 +32,7 @@ export function QuickSheet({
   onAdded?: (entry: { kcal: number }) => void;
 }) {
   return (
-    <Sheet open={open} onClose={onClose} title={entry ? tr("Editar carga rápida", "Edit quick add") : tr("Carga rápida", "Quick add")}>
+    <Sheet open={open} onClose={onClose} title={entry ? tr("Editar carga rápida", "Edit quick add", "Editează înregistrarea rapidă") : tr("Carga rápida", "Quick add", "Înregistrare rapidă")}>
       {open && <QuickForm key={entry?.id ?? "new"} entry={entry ?? null} date={date} meal={meal} onDone={onClose} onAdded={onAdded} />}
     </Sheet>
   );
@@ -79,14 +79,14 @@ function QuickForm({
       fatG: values.fatG ?? 0,
       carbsG: values.carbsG ?? 0,
     };
-    const label = name.trim() || tr("Carga rápida", "Quick add");
+    const label = name.trim() || tr("Carga rápida", "Quick add", "Înregistrare rapidă");
     const onError = (e: unknown) => toast({ message: errorMessage(e), tone: "error" });
     if (entry) {
       update.mutate({ entry, patch: { ...macros, name: label, meal } }, { onError });
     } else {
       add.mutate({ kind: "quick", id: crypto.randomUUID(), date, meal, name: label, macros }, { onError });
       onAdded?.({ kcal: macros.kcal });
-      toast({ message: tr(`${label} agregado a ${mealLabel(meal)}`, `${label} added to ${mealLabel(meal)}`) });
+      toast({ message: tr(`${label} agregado a ${mealLabel(meal)}`, `${label} added to ${mealLabel(meal)}`, `Ai adăugat ${label} la ${mealLabel(meal)}`) });
     }
     onDone();
   }
@@ -99,35 +99,35 @@ function QuickForm({
         save();
       }}
     >
-      <Field label={tr("Qué comiste", "What you ate")} placeholder={tr("Carga rápida", "Quick add")} value={name} onChange={(e) => setName(e.target.value)} />
+      <Field label={tr("Qué comiste", "What you ate", "Ce ai mâncat")} placeholder={tr("Carga rápida", "Quick add", "Înregistrare rapidă")} value={name} onChange={(e) => setName(e.target.value)} />
       <Field
-        label={tr("Calorías", "Calories")}
+        label={tr("Calorías", "Calories", "Calorii")}
         inputMode="decimal"
         suffix="kcal"
         value={kcal}
         onChange={(e) => setKcal(e.target.value)}
         placeholder={fromMacros > 0 ? fmtKcal(fromMacros) : "0"}
-        hint={kcal.trim() === "" && fromMacros > 0 ? tr(`Si lo dejás vacío uso ${fmtKcal(fromMacros)} kcal (según macros).`, `If left empty, ${fmtKcal(fromMacros)} kcal is used (from macros).`) : undefined}
+        hint={kcal.trim() === "" && fromMacros > 0 ? tr(`Si lo dejás vacío uso ${fmtKcal(fromMacros)} kcal (según macros).`, `If left empty, ${fmtKcal(fromMacros)} kcal is used (from macros).`, `Dacă lași câmpul gol, se vor folosi ${fmtKcal(fromMacros)} kcal, calculate din macronutrienți.`) : undefined}
       />
       <div className="grid grid-cols-3 gap-2">
-        <Field label={<MacroLabel macro="proteinG" text={tr("Proteína", "Protein")} />} inputMode="decimal" suffix="g" value={p} onChange={(e) => setP(e.target.value)} placeholder="0" />
-        <Field label={<MacroLabel macro="fatG" text={tr("Grasa", "Fat")} />} inputMode="decimal" suffix="g" value={f} onChange={(e) => setF(e.target.value)} placeholder="0" />
-        <Field label={<MacroLabel macro="carbsG" text={tr("Carbos", "Carbs")} />} inputMode="decimal" suffix="g" value={c} onChange={(e) => setC(e.target.value)} placeholder="0" />
+        <Field label={<MacroLabel macro="proteinG" text={tr("Proteína", "Protein", "Proteine")} />} inputMode="decimal" suffix="g" value={p} onChange={(e) => setP(e.target.value)} placeholder="0" />
+        <Field label={<MacroLabel macro="fatG" text={tr("Grasa", "Fat", "Grăsimi")} />} inputMode="decimal" suffix="g" value={f} onChange={(e) => setF(e.target.value)} placeholder="0" />
+        <Field label={<MacroLabel macro="carbsG" text={tr("Carbos", "Carbs", "Carbohidrați")} />} inputMode="decimal" suffix="g" value={c} onChange={(e) => setC(e.target.value)} placeholder="0" />
       </div>
-      {invalid && <p className="text-sm text-critical">{tr("Revisá los números.", "Check the numbers.")}</p>}
+      {invalid && <p className="text-sm text-critical">{tr("Revisá los números.", "Check the numbers.", "Verifică valorile.")}</p>}
       <div>
-        <p className="mb-2 text-[13px] font-semibold text-ink-2">{tr("Comida", "Meal")}</p>
+        <p className="mb-2 text-[13px] font-semibold text-ink-2">{tr("Comida", "Meal", "Masă")}</p>
         <MealPicker value={meal} onChange={setMeal} />
       </div>
       <div className="flex gap-2 pt-1">
         {entry && (
           <Button
             variant="secondary"
-            aria-label={tr("Borrar registro", "Delete entry")}
+            aria-label={tr("Borrar registro", "Delete entry", "Șterge înregistrarea")}
             className="px-4"
             onClick={() => {
               del.mutate([entry]);
-              toast({ message: tr(`Borraste ${entry.name}`, `Deleted ${entry.name}`), action: { label: tr("Deshacer", "Undo"), onClick: () => restore.mutate([entry]) } });
+              toast({ message: tr(`Borraste ${entry.name}`, `Deleted ${entry.name}`, `Ai șters ${entry.name}`), action: { label: tr("Deshacer", "Undo", "Anulează"), onClick: () => restore.mutate([entry]) } });
               onDone();
             }}
           >
@@ -135,7 +135,7 @@ function QuickForm({
           </Button>
         )}
         <Button type="submit" disabled={!canSave} className="flex-1">
-          {entry ? tr("Guardar", "Save") : tr(`Agregar a ${mealLabel(meal)}`, `Add to ${mealLabel(meal)}`)}
+          {entry ? tr("Guardar", "Save", "Salvează") : tr(`Agregar a ${mealLabel(meal)}`, `Add to ${mealLabel(meal)}`, `Adaugă la ${mealLabel(meal)}`)}
         </Button>
       </div>
     </form>

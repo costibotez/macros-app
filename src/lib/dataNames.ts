@@ -1,6 +1,6 @@
 // Muestra en el idioma elegido los datos guardados con un nombre conocido
 // (alimentos de la base, objetivos iniciales, notas rápidas) y arma el texto de
-// búsqueda en los dos idiomas. La tabla de genéricos se carga una vez, al abrir.
+// búsqueda en los idiomas de la app. La tabla de genéricos se carga una vez, al abrir.
 
 import { buildNameIndex, localizeName, type NameIndex, searchableName } from "../../shared/food-names";
 import type { GenericFood } from "../../shared/generic-foods";

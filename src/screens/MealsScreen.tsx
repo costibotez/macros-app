@@ -109,8 +109,9 @@ export function MealsScreen() {
             message: tr(
               `Copiaste ${pluralize(created.length, "alimento", "alimentos")} de ayer`,
               `Copied ${pluralize(created.length, "food", "foods")} from yesterday`,
+              `Ai copiat ${pluralize(created.length, "aliment", "alimente")} de ieri`,
             ),
-            action: { label: tr("Deshacer", "Undo"), onClick: () => deleteEntries.mutate(created) },
+            action: { label: tr("Deshacer", "Undo", "Anulează"), onClick: () => deleteEntries.mutate(created) },
           }),
         onError: (e) => toast({ message: errorMessage(e), tone: "error" }),
       },
@@ -121,8 +122,8 @@ export function MealsScreen() {
     haptic();
     deleteEntries.mutate([entry], { onError: (e) => toast({ message: errorMessage(e), tone: "error" }) });
     toast({
-      message: tr(`Borraste ${entry.name}`, `Deleted ${entry.name}`),
-      action: { label: tr("Deshacer", "Undo"), onClick: () => restore.mutate([entry]) },
+      message: tr(`Borraste ${entry.name}`, `Deleted ${entry.name}`, `Ai șters ${entry.name}`),
+      action: { label: tr("Deshacer", "Undo", "Anulează"), onClick: () => restore.mutate([entry]) },
     });
   }
 
@@ -134,8 +135,9 @@ export function MealsScreen() {
       message: tr(
         `Borraste ${mealLabel(meal).toLowerCase()} (${pluralize(list.length, "alimento", "alimentos")})`,
         `Cleared ${mealLabel(meal).toLowerCase()} (${pluralize(list.length, "food", "foods")})`,
+        `Ai golit masa ${mealLabel(meal).toLowerCase()} (${pluralize(list.length, "aliment", "alimente")})`,
       ),
-      action: { label: tr("Deshacer", "Undo"), onClick: () => restore.mutate(list) },
+      action: { label: tr("Deshacer", "Undo", "Anulează"), onClick: () => restore.mutate(list) },
     });
   }
 
@@ -147,7 +149,7 @@ export function MealsScreen() {
         actions={
           <>
             <DayStepper date={date} today={today} onChange={setDate} />
-            <IconButton label={tr("Copiar comidas de otro día", "Copy meals from another day")} onClick={() => setCopy({ open: true, meal: null })}>
+            <IconButton label={tr("Copiar comidas de otro día", "Copy meals from another day", "Copiază mesele din altă zi")} onClick={() => setCopy({ open: true, meal: null })}>
               <CopyPlus size={22} />
             </IconButton>
           </>
@@ -198,19 +200,19 @@ export function MealsScreen() {
                   </IconTile>
                   <p className="font-display text-[17px] leading-snug font-bold">
                     {date === today
-                      ? tr("Todavía no cargaste nada hoy.", "Nothing logged today yet.")
-                      : tr("Todavía no cargaste nada este día.", "Nothing logged this day yet.")}
+                      ? tr("Todavía no cargaste nada hoy.", "Nothing logged today yet.", "Nu ai înregistrat nimic astăzi.")
+                      : tr("Todavía no cargaste nada este día.", "Nothing logged this day yet.", "Nu ai înregistrat nimic în această zi.")}
                   </p>
                 </div>
                 <div className="mt-4 flex flex-col gap-2">
                   {yesterdayCount > 0 && (
                     <Button variant="secondary" className="px-3 text-[15px]" onClick={copyYesterday} loading={copyDay.isPending}>
-                      <Copy size={18} /> {tr("Copiar lo del día anterior", "Copy the previous day")} (
-                      {pluralize(yesterdayCount, tr("alimento", "food"), tr("alimentos", "foods"))})
+                      <Copy size={18} /> {tr("Copiar lo del día anterior", "Copy the previous day", "Copiază ziua precedentă")} (
+                      {pluralize(yesterdayCount, tr("alimento", "food", "aliment"), tr("alimentos", "foods", "alimente"))})
                     </Button>
                   )}
                   <Button variant="ghost" onClick={() => setCopy({ open: true, meal: null })}>
-                    {tr("Copiar de otro día…", "Copy from another day…")}
+                    {tr("Copiar de otro día…", "Copy from another day…", "Copiază din altă zi…")}
                   </Button>
                 </div>
               </Card>
@@ -275,7 +277,7 @@ export function MealsScreen() {
                 setMealMenu(null);
               }}
             >
-              {tr("Guardar como comida guardada", "Save as saved meal")}
+              {tr("Guardar como comida guardada", "Save as saved meal", "Salvează masa")}
             </MenuItem>
             <MenuItem
               icon={<Copy size={19} />}
@@ -287,6 +289,7 @@ export function MealsScreen() {
               {tr(
                 `Copiar ${mealLabel(mealMenu).toLowerCase()} de otro día`,
                 `Copy ${mealLabel(mealMenu).toLowerCase()} from another day`,
+                `Copiază ${mealLabel(mealMenu).toLowerCase()} din altă zi`,
               )}
             </MenuItem>
             <MenuItem
@@ -298,7 +301,7 @@ export function MealsScreen() {
                 setMealMenu(null);
               }}
             >
-              {tr(`Borrar todo lo de ${mealLabel(mealMenu).toLowerCase()}`, `Clear all of ${mealLabel(mealMenu).toLowerCase()}`)}
+              {tr(`Borrar todo lo de ${mealLabel(mealMenu).toLowerCase()}`, `Clear all of ${mealLabel(mealMenu).toLowerCase()}`, `Șterge toate înregistrările pentru ${mealLabel(mealMenu).toLowerCase()}`)}
             </MenuItem>
           </div>
         )}
@@ -308,7 +311,7 @@ export function MealsScreen() {
 }
 
 const CHECK_LABELS: Record<DailyCheck, () => string> = {
-  creatine: () => tr("Creatina", "Creatine"),
+  creatine: () => tr("Creatina", "Creatine", "Creatină"),
 };
 
 const MEAL_ICON: Record<Meal, ReactNode> = {
@@ -350,7 +353,7 @@ function DailyChecks({ date, done }: { date: ISODate; done: DailyCheck[] }) {
             </IconTile>
             <span className="flex-1 font-semibold">{CHECK_LABELS[key]()}</span>
             <span className={`text-sm transition-colors duration-300 ${checked ? "font-semibold text-accent-text" : "text-ink-2"}`}>
-              {checked ? tr("Tomada", "Taken") : tr("Pendiente", "Not yet")}
+              {checked ? tr("Tomada", "Taken", "Luată") : tr("Pendiente", "Not yet", "Încă nu")}
             </span>
             <span
               aria-hidden
@@ -377,7 +380,7 @@ function DaySummary({ totals, goal }: { totals: Macros; goal: GoalDTO }) {
   const ratio = goal.kcal > 0 ? totals.kcal / goal.kcal : 0;
   const over = remaining < 0;
   return (
-    <Link href="/resumen" className="press block rounded-[1.75rem]" aria-label={tr("Ver resumen del día", "View day summary")}>
+    <Link href="/resumen" className="press block rounded-[1.75rem]" aria-label={tr("Ver resumen del día", "View day summary", "Vezi rezumatul zilei")}>
       <Card className="vt-hero hero-glow overflow-hidden rounded-[1.75rem] p-5">
         <div className="flex items-center gap-4">
           <div className="min-w-0 flex-1">
@@ -388,7 +391,7 @@ function DaySummary({ totals, goal }: { totals: Macros; goal: GoalDTO }) {
             </p>
             <p className="mt-2 flex items-center gap-1 text-sm text-ink-2">
               {over && <TriangleExclamationPoint size={14} className="text-serious" strokeWidth={2.5} />}
-              {over ? tr("kcal de más", "kcal over") : tr("kcal restantes", "kcal left")}
+              {over ? tr("kcal de más", "kcal over", "kcal peste obiectiv") : tr("kcal restantes", "kcal left", "kcal rămase")}
             </p>
           </div>
           <div className="relative grid shrink-0 place-items-center">
@@ -440,14 +443,14 @@ function MealSection({
               <MacroLine macros={totals} />
             </span>
           ) : (
-            <span className="block text-xs text-muted">{tr("Sin registros", "Nothing yet")}</span>
+            <span className="block text-xs text-muted">{tr("Sin registros", "Nothing yet", "Încă nimic")}</span>
           )}
         </h2>
-        <IconButton label={tr(`Opciones de ${mealLabel(meal)}`, `${mealLabel(meal)} options`)} onClick={onMenu}>
+        <IconButton label={tr(`Opciones de ${mealLabel(meal)}`, `${mealLabel(meal)} options`, `Opțiuni pentru ${mealLabel(meal)}`)} onClick={onMenu}>
           <Ellipsis size={20} />
         </IconButton>
         <IconButton
-          label={tr(`Agregar a ${mealLabel(meal)}`, `Add to ${mealLabel(meal)}`)}
+          label={tr(`Agregar a ${mealLabel(meal)}`, `Add to ${mealLabel(meal)}`, `Adaugă la ${mealLabel(meal)}`)}
           onClick={onAdd}
           className="bg-accent-soft !text-accent-text"
         >
@@ -477,7 +480,7 @@ function MealSection({
                 <button
                   type="button"
                   onClick={() => onDelete(e)}
-                  aria-label={tr(`Borrar ${e.name}`, `Delete ${e.name}`)}
+                  aria-label={tr(`Borrar ${e.name}`, `Delete ${e.name}`, `Șterge ${e.name}`)}
                   className="grid w-20 shrink-0 snap-end place-items-center bg-critical text-on-critical"
                 >
                   <Trash size={20} />

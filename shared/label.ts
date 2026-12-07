@@ -30,7 +30,7 @@ export const LabelExtractionSchema = z.object({
   notes: z
     .string()
     .nullable()
-    .describe("Aclaración breve en español si algo no se leía bien o hubo que deducirlo. null si todo está claro."),
+    .describe("Aclaración breve en el idioma pedido si algo no se leía bien o hubo que deducirlo. null si todo está claro."),
 });
 
 export type LabelExtraction = z.infer<typeof LabelExtractionSchema>;

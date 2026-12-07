@@ -56,7 +56,7 @@ export function App() {
         <div className="grid min-h-dvh place-items-center p-6 text-center">
           <div>
             <p className="mb-4 text-ink-2">{errorMessage(me.error)}</p>
-            <Button onClick={() => qc.invalidateQueries({ queryKey: keys.me })}>{tr("Reintentar", "Retry")}</Button>
+            <Button onClick={() => qc.invalidateQueries({ queryKey: keys.me })}>{tr("Reintentar", "Retry", "Încearcă din nou")}</Button>
           </div>
         </div>
       );
@@ -152,10 +152,10 @@ function TimezoneSync() {
 }
 
 const TABS: { href: string; label: () => string; icon: ReactNode }[] = [
-  { href: "/", label: () => tr("Comidas", "Meals"), icon: <UtensilsCrossed size={22} strokeWidth={2.2} /> },
-  { href: "/resumen", label: () => tr("Resumen", "Summary"), icon: <ChartPie size={22} strokeWidth={2.2} /> },
-  { href: "/peso", label: () => tr("Peso", "Weight"), icon: <Scale size={22} strokeWidth={2.2} /> },
-  { href: "/ajustes", label: () => tr("Ajustes", "Settings"), icon: <Settings size={22} strokeWidth={2.2} /> },
+  { href: "/", label: () => tr("Comidas", "Meals", "Mese"), icon: <UtensilsCrossed size={22} strokeWidth={2.2} /> },
+  { href: "/resumen", label: () => tr("Resumen", "Summary", "Rezumat"), icon: <ChartPie size={22} strokeWidth={2.2} /> },
+  { href: "/peso", label: () => tr("Peso", "Weight", "Greutate"), icon: <Scale size={22} strokeWidth={2.2} /> },
+  { href: "/ajustes", label: () => tr("Ajustes", "Settings", "Setări"), icon: <Settings size={22} strokeWidth={2.2} /> },
 ];
 
 /** Menú lateral de la versión de escritorio: mismas secciones y misma acción principal que la barra. */
@@ -178,9 +178,9 @@ function Sidebar() {
         className="press inline-flex h-12 items-center justify-center gap-2 rounded-2xl bg-primary px-4 font-semibold text-on-primary"
       >
         <Plus size={20} strokeWidth={2.6} />
-        {weight ? tr("Registrar peso", "Log weight") : tr("Agregar comida", "Add food")}
+        {weight ? tr("Registrar peso", "Log weight", "Înregistrează greutatea") : tr("Agregar comida", "Add food", "Adaugă un aliment")}
       </button>
-      <nav aria-label={tr("Secciones", "Sections")}>
+      <nav aria-label={tr("Secciones", "Sections", "Secțiuni")}>
         <ul className="space-y-1">
           {TABS.map((tab, i) => {
             const on = i === active;
@@ -218,7 +218,7 @@ function Dock() {
     <>
       <div className="dock-fade" aria-hidden />
       <div className="vt-dock fixed inset-x-0 z-30 mx-auto flex max-w-lg items-center gap-2.5 px-3" style={{ bottom: "var(--dock-gap)" }}>
-        <nav aria-label={tr("Secciones", "Sections")} className="glass relative min-w-0 flex-1 rounded-full p-1">
+        <nav aria-label={tr("Secciones", "Sections", "Secțiuni")} className="glass relative min-w-0 flex-1 rounded-full p-1">
           <span
             aria-hidden
             className="tab-thumb absolute inset-y-1 left-1 rounded-full bg-accent-soft"
@@ -247,7 +247,7 @@ function Dock() {
         </nav>
         <button
           type="button"
-          aria-label={location.startsWith("/peso") ? tr("Registrar peso", "Log weight") : tr("Agregar comida", "Add food")}
+          aria-label={location.startsWith("/peso") ? tr("Registrar peso", "Log weight", "Înregistrează greutatea") : tr("Agregar comida", "Add food", "Adaugă un aliment")}
           data-burst={burst ? "1" : undefined}
           onAnimationEnd={() => setBurst(false)}
           onClick={() => {

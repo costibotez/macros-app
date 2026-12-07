@@ -1,15 +1,18 @@
-// Idioma de la interfaz. El texto vive junto al código: tr("Guardar", "Save").
+// Idioma de la interfaz. El texto vive junto al código: tr("Guardar", "Save", "Salvează").
 // El idioma se guarda en la cuenta (ajustes) y en el teléfono, para arrancar
 // ya en el idioma correcto antes de que llegue la respuesta del servidor.
 
 import { useSyncExternalStore } from "react";
-import { isLang, type Lang } from "../../shared/i18n";
+import { isLang, L, LANGS, languageFromTag, type Lang, type Localized } from "../../shared/i18n";
 import type { Meal } from "../../shared/nutrition";
 
 const STORAGE_KEY = "macros.lang";
 /** Caché que lee el service worker para escribir el recordatorio en el idioma elegido. */
 export const SW_LANG_CACHE = "prefs-v1";
 export const SW_LANG_URL = "/__prefs/lang";
+const LANGUAGE_NAMES: Localized = { es: "Español", en: "English", ro: "Română" };
+export const LANGUAGE_OPTIONS = LANGS.map((value) => ({ value, label: LANGUAGE_NAMES[value] }));
+const LOCALES: Localized = { es: "es-AR", en: "en-US", ro: "ro-RO" };
 
 function initialLang(): Lang {
   // La presentación manda el idioma en el enlace (?lang=en): gana sobre lo guardado.
@@ -28,7 +31,7 @@ function initialLang(): Lang {
   } catch {
     // Sin almacenamiento: seguimos con el idioma del navegador.
   }
-  return typeof navigator !== "undefined" && !/^es\b/i.test(navigator.language) ? "en" : "es";
+  return typeof navigator === "undefined" ? "es" : (languageFromTag(navigator.language) ?? "en");
 }
 
 let current: Lang = initialLang();
@@ -76,24 +79,23 @@ export function useLang(): Lang {
 }
 
 /** Elige el texto del idioma actual. */
-export function tr(es: string, en: string): string {
-  return current === "en" ? en : es;
+export function tr(es: string, en: string, ro: string): string {
+  return L(es, en, ro)[current];
 }
 
 /** Locale para Intl (números y fechas). */
 export function locale(): string {
-  return current === "en" ? "en-US" : "es-AR";
+  return LOCALES[current];
 }
 
-const MEAL_LABELS: Record<Meal, [string, string]> = {
-  desayuno: ["Desayuno", "Breakfast"],
-  almuerzo: ["Almuerzo", "Lunch"],
-  merienda: ["Merienda", "Afternoon snack"],
-  cena: ["Cena", "Dinner"],
-  snacks: ["Snacks", "Snacks"],
+const MEAL_LABELS: Record<Meal, Localized> = {
+  desayuno: { es: "Desayuno", en: "Breakfast", ro: "Mic dejun" },
+  almuerzo: { es: "Almuerzo", en: "Lunch", ro: "Prânz" },
+  merienda: { es: "Merienda", en: "Afternoon snack", ro: "Gustare de după-amiază" },
+  cena: { es: "Cena", en: "Dinner", ro: "Cină" },
+  snacks: { es: "Snacks", en: "Snacks", ro: "Gustări" },
 };
 
 export function mealLabel(meal: Meal): string {
-  const [es, en] = MEAL_LABELS[meal];
-  return tr(es, en);
+  return MEAL_LABELS[meal][current];
 }

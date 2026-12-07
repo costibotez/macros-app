@@ -17,7 +17,7 @@ export async function loadSettings(c: Context<AppEnv>, userId = c.get("userId"))
     .from(schema.userSettings)
     .where(eq(schema.userSettings.userId, userId))
     .limit(1);
-  if (!settings) throw new ApiError(500, "settings_missing", L("Faltan los ajustes de la cuenta", "Account settings are missing"));
+  if (!settings) throw new ApiError(500, "settings_missing", L("Faltan los ajustes de la cuenta", "Account settings are missing", "Setările contului lipsesc"));
   return settings;
 }
 
@@ -39,7 +39,7 @@ export async function loadMe(c: Context<AppEnv>, userId = c.get("userId")): Prom
       .where(eq(schema.goalProfiles.userId, userId))
       .orderBy(asc(schema.goalProfiles.sortOrder), asc(schema.goalProfiles.createdAt)),
   ]);
-  if (!user) throw new ApiError(401, "unauthenticated", L("La cuenta no existe", "The account doesn't exist"));
+  if (!user) throw new ApiError(401, "unauthenticated", L("La cuenta no existe", "The account doesn't exist", "Contul nu există"));
   return {
     user: toUser(user, paid),
     settings: toSettings(settings),

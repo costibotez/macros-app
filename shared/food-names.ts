@@ -1,18 +1,16 @@
-// Nombres conocidos en los dos idiomas: para mostrar los datos guardados en el
+// Nombres conocidos en los idiomas de la app: para mostrar los datos guardados en el
 // idioma elegido ("Zanahoria" ↔ "Carrot") y para buscar escribiendo en cualquiera.
 
 import { foldText, type GenericFood } from "./generic-foods";
-import type { Lang } from "./i18n";
-
-export type NamePair = { es: string; en: string };
+import { LANGS, type Lang, type Localized } from "./i18n";
 
 /** Datos que la app crea con nombre fijo (objetivos iniciales, notas rápidas de peso). */
-export const FIXED_NAMES: NamePair[] = [
-  { es: "Mantenimiento", en: "Maintenance" },
-  { es: "Definición", en: "Cut" },
-  { es: "en ayunas", en: "fasted" },
-  { es: "post entreno", en: "post workout" },
-  { es: "después de comer", en: "after eating" },
+export const FIXED_NAMES: Localized[] = [
+  { es: "Mantenimiento", en: "Maintenance", ro: "Menținere" },
+  { es: "Definición", en: "Cut", ro: "Slăbire" },
+  { es: "en ayunas", en: "fasted", ro: "pe nemâncate" },
+  { es: "post entreno", en: "post workout", ro: "după antrenament" },
+  { es: "después de comer", en: "after eating", ro: "după masă" },
 ];
 
 /** Palabras sueltas para encontrar nombres compuestos ("Pechuga de pollo" con "chicken"). */
@@ -36,20 +34,23 @@ const WORDS: [string, string][] = [
 ];
 
 export interface NameIndex {
-  /** Nombre completo (sin acentos) → los dos idiomas. */
-  names: Map<string, NamePair>;
+  /** Nombre completo (sin acentos) → sus traducciones. */
+  names: Map<string, Localized>;
   /** Palabra (sin acentos) → sus equivalentes en el otro idioma. */
   words: Map<string, string>;
 }
 
 export function buildNameIndex(generic: readonly GenericFood[]): NameIndex {
-  const names = new Map<string, NamePair>();
-  const add = (pair: NamePair) => {
-    for (const n of [pair.es, pair.en]) if (!names.has(foldText(n))) names.set(foldText(n), pair);
+  const names = new Map<string, Localized>();
+  const add = (labels: Localized) => {
+    for (const lang of LANGS) {
+      const key = foldText(labels[lang]);
+      if (!names.has(key)) names.set(key, labels);
+    }
   };
   for (const f of FIXED_NAMES) add(f);
-  for (const f of generic) add({ es: f.es, en: f.en });
-  for (const f of generic) if (f.serving) add({ es: f.serving.es, en: f.serving.en });
+  for (const f of generic) add(f);
+  for (const f of generic) if (f.serving) add(f.serving);
   const words = new Map<string, string>();
   for (const [es, en] of WORDS) {
     const esWords = foldText(es).split(" ");
@@ -71,5 +72,5 @@ export function searchableName(index: NameIndex, name: string): string {
   const pair = index.names.get(folded);
   const words = folded.split(/[^a-z0-9]+/).filter(Boolean);
   const extra = words.map((w) => index.words.get(w) ?? "");
-  return [folded, pair ? foldText(`${pair.es} ${pair.en}`) : "", foldText(extra.join(" "))].join(" ");
+  return [folded, pair ? foldText(LANGS.map((lang) => pair[lang]).join(" ")) : "", foldText(extra.join(" "))].join(" ");
 }

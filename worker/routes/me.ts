@@ -76,7 +76,7 @@ export const meRoutes = new Hono<AppEnv>()
       .set({ ...body, updatedAt: Date.now() })
       .where(and(eq(schema.goalProfiles.id, c.req.param("id")), eq(schema.goalProfiles.userId, userId)))
       .returning();
-    if (!updated) throw notFound(L("Objetivo", "Goal"));
+    if (!updated) throw notFound(L("Objetivo", "Goal", "Obiectiv"));
 
     // Si es el objetivo activo, el cambio rige desde hoy (los días pasados no cambian).
     const { settings, today } = await userToday(c);
@@ -92,7 +92,7 @@ export const meRoutes = new Hono<AppEnv>()
       .from(schema.goalProfiles)
       .where(and(eq(schema.goalProfiles.id, c.req.param("id")), eq(schema.goalProfiles.userId, userId)))
       .limit(1);
-    if (!profile) throw notFound(L("Objetivo", "Goal"));
+    if (!profile) throw notFound(L("Objetivo", "Goal", "Obiectiv"));
 
     const { today } = await userToday(c);
     const [settings] = await db.batch([
@@ -112,12 +112,12 @@ export const meRoutes = new Hono<AppEnv>()
     const id = c.req.param("id");
     const settings = await loadSettings(c);
     if (settings.activeGoalProfileId === id) {
-      throw badRequest(L("No podés borrar el objetivo activo. Activá otro primero.", "You can't delete the active goal. Activate another one first."));
+      throw badRequest(L("No podés borrar el objetivo activo. Activá otro primero.", "You can't delete the active goal. Activate another one first.", "Nu poți șterge obiectivul activ. Activează mai întâi altul."));
     }
     const deleted = await db
       .delete(schema.goalProfiles)
       .where(and(eq(schema.goalProfiles.id, id), eq(schema.goalProfiles.userId, userId)))
       .returning({ id: schema.goalProfiles.id });
-    if (deleted.length === 0) throw notFound(L("Objetivo", "Goal"));
+    if (deleted.length === 0) throw notFound(L("Objetivo", "Goal", "Obiectiv"));
     return c.body(null, 204);
   });

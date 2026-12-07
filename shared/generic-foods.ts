@@ -1,19 +1,18 @@
 // Búsqueda en la tabla de alimentos genéricos (src/data/generic-foods.json,
-// generada por scripts/generic-foods/build.mjs desde el USDA).
+// generada por scripts/generic-foods/build.mjs desde el USDA y fichas de producto).
 
-import type { Lang } from "./i18n";
+import type { Lang, Localized } from "./i18n";
 
-export interface GenericFood {
+export interface GenericFood extends Localized {
   id: string;
-  es: string;
-  en: string;
   /** Cada 100 g. */
   kcal: number;
   proteinG: number;
   fatG: number;
   carbsG: number;
-  fdcId: number;
-  serving?: { g: number; es: string; en: string };
+  fdcId?: number;
+  brand?: string;
+  serving?: { g: number } & Localized;
   aliases?: string[];
 }
 
@@ -27,7 +26,7 @@ export function foldText(value: string): string {
 }
 
 /**
- * Alimentos que contienen todas las palabras buscadas, en cualquiera de los dos
+ * Alimentos que contienen todas las palabras buscadas, en cualquiera de los
  * idiomas o en sus alias. Primero los que empiezan con lo buscado y los nombres
  * más cortos (los más genéricos: "Zanahoria" antes que "Zanahoria hervida").
  * `exclude`: nombres ya guardados por el usuario, para no mostrarlos dos veces.
@@ -44,9 +43,9 @@ export function searchGenericFoods(
   const scored: { food: GenericFood; score: number }[] = [];
   for (const food of foods) {
     const primary = foldText(food[lang]);
-    if (skip.has(foldText(food.es)) || skip.has(foldText(food.en))) continue;
-    const names = [primary, foldText(lang === "es" ? food.en : food.es), ...(food.aliases ?? []).map(foldText)];
-    const haystack = names.join(" | ");
+    const names = [food.es, food.en, food.ro].map(foldText);
+    if (names.some((name) => skip.has(name))) continue;
+    const haystack = [...names, ...(food.aliases ?? []).map(foldText)].join(" | ");
     if (!tokens.every((t) => haystack.includes(t))) continue;
     const words = primary.split(/[^a-z0-9]+/);
     let score = primary.length / 100;

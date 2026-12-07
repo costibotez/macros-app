@@ -46,7 +46,7 @@ export function DateTitle({ date, today, onChange }: { date: ISODate; today: ISO
       <button
         type="button"
         className="press relative -mx-1 min-h-10 origin-left rounded-xl px-1 text-left"
-        aria-label={`${fmtRelativeDay(date, today)}. ${tr("Elegir fecha", "Pick date")}`}
+        aria-label={`${fmtRelativeDay(date, today)}. ${tr("Elegir fecha", "Pick date", "Alege data")}`}
         onClick={() => {
           const el = input.current;
           if (!el) return;
@@ -64,7 +64,7 @@ export function DateTitle({ date, today, onChange }: { date: ISODate; today: ISO
           ref={input}
           type="date"
           tabIndex={-1}
-          aria-label={tr("Elegir fecha", "Pick date")}
+          aria-label={tr("Elegir fecha", "Pick date", "Alege data")}
           value={date}
           max={addDays(today, 7)}
           onChange={(e) => isISODate(e.target.value) && onChange(e.target.value)}
@@ -77,7 +77,7 @@ export function DateTitle({ date, today, onChange }: { date: ISODate; today: ISO
           onClick={() => onChange(today)}
           className="press pop-in min-h-8 rounded-full bg-accent-soft px-3 text-[13px] font-bold text-accent-text"
         >
-          {tr("Hoy", "Today")}
+          {tr("Hoy", "Today", "Astăzi")}
         </button>
       )}
     </div>
@@ -91,8 +91,8 @@ export function DayStepper({ date, today, onChange }: { date: ISODate; today: IS
     <div className="flex items-center rounded-full bg-raised/70">
       <button
         type="button"
-        aria-label={tr("Día anterior", "Previous day")}
-        title={tr("Día anterior", "Previous day")}
+        aria-label={tr("Día anterior", "Previous day", "Ziua precedentă")}
+        title={tr("Día anterior", "Previous day", "Ziua precedentă")}
         onClick={() => onChange(addDays(date, -1))}
         className="press-deep grid size-11 place-items-center rounded-full text-ink"
       >
@@ -100,8 +100,8 @@ export function DayStepper({ date, today, onChange }: { date: ISODate; today: IS
       </button>
       <button
         type="button"
-        aria-label={tr("Día siguiente", "Next day")}
-        title={tr("Día siguiente", "Next day")}
+        aria-label={tr("Día siguiente", "Next day", "Ziua următoare")}
+        title={tr("Día siguiente", "Next day", "Ziua următoare")}
         onClick={() => onChange(addDays(date, 1))}
         disabled={atEnd}
         className="press-deep grid size-11 place-items-center rounded-full text-ink disabled:opacity-30"
@@ -136,7 +136,7 @@ export function WeekStrip({
   const r = 19;
   const c = 2 * Math.PI * r;
   return (
-    <div className="grid grid-cols-7 px-2" role="group" aria-label={tr("Semana", "Week")}>
+    <div className="grid grid-cols-7 px-2" role="group" aria-label={tr("Semana", "Week", "Săptămână")}>
       {week.map((d) => {
         const info = byDate.get(d);
         const selected = d === date;

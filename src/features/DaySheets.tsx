@@ -28,8 +28,8 @@ export function CopyDaySheet({
   return (
     <Sheet open={open} onClose={onClose} title={
         onlyMeal
-          ? tr(`Copiar ${mealLabel(onlyMeal).toLowerCase()}`, `Copy ${mealLabel(onlyMeal).toLowerCase()}`)
-          : tr("Copiar comidas", "Copy meals")
+          ? tr(`Copiar ${mealLabel(onlyMeal).toLowerCase()}`, `Copy ${mealLabel(onlyMeal).toLowerCase()}`, `Copiază ${mealLabel(onlyMeal).toLowerCase()}`)
+          : tr("Copiar comidas", "Copy meals", "Copiază mesele")
       }>
       {open && <CopyForm toDate={toDate} today={today} onlyMeal={onlyMeal ?? null} onDone={onClose} />}
     </Sheet>
@@ -75,8 +75,9 @@ function CopyForm({
             message: tr(
               `Copiaste ${pluralize(created.length, "alimento", "alimentos")}`,
               `Copied ${pluralize(created.length, "food", "foods")}`,
+              `Ai copiat ${pluralize(created.length, "aliment", "alimente")}`,
             ),
-            action: { label: tr("Deshacer", "Undo"), onClick: () => del.mutate(created) },
+            action: { label: tr("Deshacer", "Undo", "Anulează"), onClick: () => del.mutate(created) },
           }),
         onError: (e) => toast({ message: errorMessage(e), tone: "error" }),
       },
@@ -87,7 +88,7 @@ function CopyForm({
   return (
     <div className="space-y-4 pt-1">
       <div>
-        <p className="mb-2 text-[13px] font-semibold text-ink-2">{tr("Desde", "From")}</p>
+        <p className="mb-2 text-[13px] font-semibold text-ink-2">{tr("Desde", "From", "De la")}</p>
         <div className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4">
           {quickDays.map((d) => (
             <Chip key={d} active={from === d} onClick={() => setFrom(d)}>
@@ -99,14 +100,14 @@ function CopyForm({
               quickDays.includes(from) ? "border-line bg-surface" : "border-transparent bg-primary text-on-primary"
             }`}
           >
-            {quickDays.includes(from) ? tr("Otro día…", "Other day…") : fmtRelativeDay(from, today)}
+            {quickDays.includes(from) ? tr("Otro día…", "Other day…", "Altă zi…") : fmtRelativeDay(from, today)}
             <input
               type="date"
               value={from}
               max={today}
               onChange={(e) => e.target.value && setFrom(e.target.value)}
               className="absolute inset-0 opacity-0"
-              aria-label={tr("Elegir otro día", "Pick another day")}
+              aria-label={tr("Elegir otro día", "Pick another day", "Alege altă zi")}
             />
           </label>
         </div>
@@ -117,8 +118,8 @@ function CopyForm({
       ) : available.length === 0 ? (
         <p className="py-4 text-center text-ink-2">
           {onlyMeal
-            ? tr(`No hay ${mealLabel(onlyMeal).toLowerCase()} cargado ese día.`, `No ${mealLabel(onlyMeal).toLowerCase()} logged that day.`)
-            : tr("Ese día no tiene comidas cargadas.", "No meals logged that day.")}
+            ? tr(`No hay ${mealLabel(onlyMeal).toLowerCase()} cargado ese día.`, `No ${mealLabel(onlyMeal).toLowerCase()} logged that day.`, `Nu ai înregistrat ${mealLabel(onlyMeal).toLowerCase()} în acea zi.`)
+            : tr("Ese día no tiene comidas cargadas.", "No meals logged that day.", "Nu ai înregistrat nicio masă în acea zi.")}
         </p>
       ) : (
         <ul className="space-y-2">
@@ -168,8 +169,8 @@ function CopyForm({
       )}
 
       <Button className="w-full" disabled={chosen.length === 0} loading={copy.isPending} onClick={submit}>
-        {tr("Copiar", "Copy")}{" "}
-        {chosen.length ? `${pluralize(chosen.length, tr("alimento", "food"), tr("alimentos", "foods"))} · ${fmtKcal(kcal)} kcal` : ""} {tr("a", "to")}{" "}
+        {tr("Copiar", "Copy", "Copiază")}{" "}
+        {chosen.length ? `${pluralize(chosen.length, tr("alimento", "food", "aliment"), tr("alimentos", "foods", "alimente"))} · ${fmtKcal(kcal)} kcal` : ""} {tr("a", "to", "în")}{" "}
         {fmtRelativeDay(toDate, today).toLowerCase()}
       </Button>
     </div>
@@ -188,7 +189,7 @@ export function SaveTemplateSheet({
   entries: EntryDTO[];
 }) {
   return (
-    <Sheet open={open} onClose={onClose} title={tr("Guardar comida", "Save meal")}>
+    <Sheet open={open} onClose={onClose} title={tr("Guardar comida", "Save meal", "Salvează masa")}>
       {open && <SaveTemplateForm meal={meal} entries={entries} onDone={onClose} />}
     </Sheet>
   );
@@ -214,7 +215,7 @@ function SaveTemplateForm({ meal, entries, onDone }: { meal: Meal | null; entrie
           { name: name.trim(), meal, entryIds: entries.map((x) => x.id) },
           {
             onSuccess: () => {
-              toast({ message: tr("Guardada. La encontrás en Agregar → Comidas guardadas.", "Saved. Find it in Add → Saved meals.") });
+              toast({ message: tr("Guardada. La encontrás en Agregar → Comidas guardadas.", "Saved. Find it in Add → Saved meals.", "Masa a fost salvată. O găsești în Adaugă → Mese salvate.") });
               onDone();
             },
             onError: (err) => toast({ message: errorMessage(err), tone: "error" }),
@@ -223,12 +224,12 @@ function SaveTemplateForm({ meal, entries, onDone }: { meal: Meal | null; entrie
       }}
     >
       <p className="text-sm text-ink-2">
-        {pluralize(entries.length, tr("alimento", "food"), tr("alimentos", "foods"))} · {fmtKcal(totals.kcal)} kcal.{" "}
-        {tr("Después la cargás entera en un toque.", "Then log it all in one tap.")}
+        {pluralize(entries.length, tr("alimento", "food", "aliment"), tr("alimentos", "foods", "alimente"))} · {fmtKcal(totals.kcal)} kcal.{" "}
+        {tr("Después la cargás entera en un toque.", "Then log it all in one tap.", "Apoi o poți înregistra cu o singură atingere.")}
       </p>
-      <Field label={tr("Nombre", "Name")} value={name} maxLength={60} onChange={(e) => setName(e.target.value)} placeholder={tr("Ej.: Churrasco con arroz", "E.g.: Steak with rice")} />
+      <Field label={tr("Nombre", "Name", "Nume")} value={name} maxLength={60} onChange={(e) => setName(e.target.value)} placeholder={tr("Ej.: Churrasco con arroz", "E.g.: Steak with rice", "De ex. friptură cu orez")} />
       <Button type="submit" className="w-full" disabled={!name.trim()} loading={create.isPending}>
-        {tr("Guardar comida", "Save meal")}
+        {tr("Guardar comida", "Save meal", "Salvează masa")}
       </Button>
     </form>
   );

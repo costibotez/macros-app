@@ -37,12 +37,12 @@ export function FoodEditorSheet({
 }) {
   const editing = initial?.food != null;
   return (
-    <Sheet open={open} onClose={onClose} title={editing ? tr("Editar alimento", "Edit food") : tr("Nuevo alimento", "New food")} full>
+    <Sheet open={open} onClose={onClose} title={editing ? tr("Editar alimento", "Edit food", "Editează alimentul") : tr("Nuevo alimento", "New food", "Aliment nou")} full>
       {open && initial && (
         <FoodForm
           key={initial.food?.id ?? initial.draft?.barcode ?? "new"}
           initial={initial}
-          submitLabel={editing ? tr("Guardar cambios", "Save changes") : (submitLabel ?? tr("Guardar", "Save"))}
+          submitLabel={editing ? tr("Guardar cambios", "Save changes", "Salvează modificările") : (submitLabel ?? tr("Guardar", "Save", "Salvează"))}
           onDone={onClose}
           onSaved={onSaved}
         />
@@ -106,14 +106,16 @@ function sourceNoteFor(source: FoodDraft["source"]): string | null {
     return tr(
       "Datos de Open Food Facts (base colaborativa). Revisalos antes de guardar.",
       "Data from Open Food Facts (a collaborative database). Review it before saving.",
+      "Date din Open Food Facts, o bază de date colaborativă. Verifică-le înainte de salvare.",
     );
   if (source === "generic")
     return tr(
       "Valores de referencia del USDA. Ajustalos si tu producto es distinto.",
       "Reference values from the USDA. Adjust them if your product differs.",
+      "Valori de referință USDA. Ajustează-le dacă produsul tău diferă.",
     );
   if (source === "label")
-    return tr("Leído de la foto de la etiqueta. Revisá que los números coincidan.", "Read from the label photo. Check that the numbers match.");
+    return tr("Leído de la foto de la etiqueta. Revisá que los números coincidan.", "Read from the label photo. Check that the numbers match.", "Valori citite din fotografia etichetei. Verifică dacă cifrele corespund.");
   return null;
 }
 
@@ -168,15 +170,15 @@ function FoodForm({
 
   function validate(): FoodInput | null {
     const e: Record<string, string> = {};
-    if (!s.name.trim()) e.name = tr("Poné un nombre", "Enter a name");
+    if (!s.name.trim()) e.name = tr("Poné un nombre", "Enter a name", "Introdu un nume");
     const nums = { kcal, proteinG: p, fatG: f, carbsG: c };
-    for (const [k, v] of Object.entries(nums)) if (v == null || v < 0) e[k] = tr("Falta", "Required");
+    for (const [k, v] of Object.entries(nums)) if (v == null || v < 0) e[k] = tr("Falta", "Required", "Obligatoriu");
     const servingSizeG = s.servingSizeG.trim() ? n(s.servingSizeG) : null;
-    if (s.servingSizeG.trim() && (servingSizeG == null || servingSizeG <= 0)) e.servingSizeG = tr("Gramos inválidos", "Invalid grams");
+    if (s.servingSizeG.trim() && (servingSizeG == null || servingSizeG <= 0)) e.servingSizeG = tr("Gramos inválidos", "Invalid grams", "Cantitate în grame nevalidă");
     if (s.basis === "serving" && !s.servingLabel.trim() && servingSizeG == null)
-      e.servingLabel = tr("Indicá qué es una porción", "Say what one serving is");
+      e.servingLabel = tr("Indicá qué es una porción", "Say what one serving is", "Indică ce înseamnă o porție");
     const barcode = s.barcode.replace(/\D/g, "");
-    if (s.barcode.trim() && (barcode.length < 6 || barcode.length > 14)) e.barcode = tr("Entre 6 y 14 dígitos", "Between 6 and 14 digits");
+    if (s.barcode.trim() && (barcode.length < 6 || barcode.length > 14)) e.barcode = tr("Entre 6 y 14 dígitos", "Between 6 and 14 digits", "Între 6 și 14 cifre");
     setErrors(e);
     if (Object.keys(e).length > 0) return null;
     return {
@@ -202,13 +204,13 @@ function FoodForm({
       { id: initial.food?.id, input },
       {
         onSuccess: (food) => {
-          toast({ message: initial.food ? tr("Alimento actualizado", "Food updated") : tr(`${food.name} guardado`, `${food.name} saved`) });
+          toast({ message: initial.food ? tr("Alimento actualizado", "Food updated", "Aliment actualizat") : tr(`${food.name} guardado`, `${food.name} saved`, `Ai salvat ${food.name}`) });
           onDone();
           onSaved?.(food);
         },
         onError: (error) => {
           if (error instanceof ApiError && error.code === "barcode_exists") {
-            setErrors({ barcode: tr("Ya tenés un alimento con este código", "You already have a food with this barcode") });
+            setErrors({ barcode: tr("Ya tenés un alimento con este código", "You already have a food with this barcode", "Ai deja un aliment cu acest cod de bare") });
           } else if (error instanceof ApiError && error.fields) {
             setErrors(error.fields);
           } else {
@@ -220,7 +222,7 @@ function FoodForm({
   }
 
   const sourceNote = sourceNoteFor(s.source);
-  const per = s.basis === "100g" ? tr("cada 100 g", "per 100 g") : tr("por porción", "per serving");
+  const per = s.basis === "100g" ? tr("cada 100 g", "per 100 g", "la 100 g") : tr("por porción", "per serving", "per porție");
 
   return (
     <form
@@ -242,33 +244,33 @@ function FoodForm({
       {labelScanEnabled && (
         <Button variant="secondary" className="w-full" onClick={() => label.pick(s.barcode || null)} disabled={label.reading}>
           {label.reading ? <LoaderCircle size={20} className="animate-spin" /> : <Camera size={20} />}
-          {label.reading ? tr("Leyendo la etiqueta…", "Reading the label…") : tr("Completar con foto de la etiqueta", "Fill in from a label photo")}
+          {label.reading ? tr("Leyendo la etiqueta…", "Reading the label…", "Se citește eticheta…") : tr("Completar con foto de la etiqueta", "Fill in from a label photo", "Completează dintr-o fotografie a etichetei")}
         </Button>
       )}
       {labelError && <p className="text-sm text-critical">{labelError}</p>}
 
-      <Field label={tr("Nombre", "Name")} value={s.name} onChange={(e) => set("name", e.target.value)} error={errors.name} placeholder={tr("Ej.: Arroz blanco cocido", "E.g. cooked white rice")} />
+      <Field label={tr("Nombre", "Name", "Nume")} value={s.name} onChange={(e) => set("name", e.target.value)} error={errors.name} placeholder={tr("Ej.: Arroz blanco cocido", "E.g. cooked white rice", "De ex. orez alb fiert")} />
       <div className="grid grid-cols-2 gap-3">
-        <Field label={tr("Marca (opcional)", "Brand (optional)")} value={s.brand} onChange={(e) => set("brand", e.target.value)} />
+        <Field label={tr("Marca (opcional)", "Brand (optional)", "Marcă (opțional)")} value={s.brand} onChange={(e) => set("brand", e.target.value)} />
         <Field
-          label={tr("Código de barras", "Barcode")}
+          label={tr("Código de barras", "Barcode", "Cod de bare")}
           inputMode="numeric"
           value={s.barcode}
           onChange={(e) => set("barcode", e.target.value)}
           error={errors.barcode}
-          placeholder={tr("Opcional", "Optional")}
+          placeholder={tr("Opcional", "Optional", "Opțional")}
         />
       </div>
 
       <div>
-        <p className="mb-2 text-[13px] font-semibold text-ink-2">{tr("Los valores son", "Values are")}</p>
+        <p className="mb-2 text-[13px] font-semibold text-ink-2">{tr("Los valores son", "Values are", "Valorile sunt")}</p>
         <Segmented
-          label={tr("Base de los valores", "Values basis")}
+          label={tr("Base de los valores", "Values basis", "Baza de calcul")}
           value={s.basis}
           onChange={(v) => set("basis", v)}
           options={[
-            { value: "100g", label: tr("Cada 100 g", "Per 100 g") },
-            { value: "serving", label: tr("Por porción", "Per serving") },
+            { value: "100g", label: tr("Cada 100 g", "Per 100 g", "La 100 g") },
+            { value: "serving", label: tr("Por porción", "Per serving", "Per porție") },
           ]}
         />
       </div>
@@ -276,38 +278,39 @@ function FoodForm({
       <div className="grid grid-cols-2 gap-3">
         {s.basis === "serving" && (
           <Field
-            label={tr("Una porción es", "One serving is")}
-            placeholder={tr("1 unidad, 1 taza…", "1 unit, 1 cup…")}
+            label={tr("Una porción es", "One serving is", "O porție înseamnă")}
+            placeholder={tr("1 unidad, 1 taza…", "1 unit, 1 cup…", "1 bucată, 1 cană…")}
             value={s.servingLabel}
             onChange={(e) => set("servingLabel", e.target.value)}
             error={errors.servingLabel}
           />
         )}
         <Field
-          label={s.basis === "serving" ? tr("Pesa (g, opcional)", "Weight (g, optional)") : tr("Porción (g, opcional)", "Serving (g, optional)")}
+          label={s.basis === "serving" ? tr("Pesa (g, opcional)", "Weight (g, optional)", "Greutate (g, opțional)") : tr("Porción (g, opcional)", "Serving (g, optional)", "Porție (g, opțional)")}
           inputMode="decimal"
           suffix="g"
           value={s.servingSizeG}
           onChange={(e) => set("servingSizeG", e.target.value)}
           error={errors.servingSizeG}
-          hint={s.basis === "100g" ? tr("Para cargar por unidades.", "To log by units.") : tr("Para cargar en gramos.", "To log in grams.")}
+          hint={s.basis === "100g" ? tr("Para cargar por unidades.", "To log by units.", "Pentru a înregistra în bucăți.") : tr("Para cargar en gramos.", "To log in grams.", "Pentru a înregistra în grame.")}
           className={s.basis === "100g" ? "col-span-2" : ""}
         />
       </div>
 
       <fieldset className="space-y-3">
-        <legend className="mb-2 text-[13px] font-semibold text-ink-2">{tr("Valores", "Values")} {per}</legend>
-        <Field label={tr("Calorías", "Calories")} inputMode="decimal" suffix="kcal" value={s.kcal} onChange={(e) => set("kcal", e.target.value)} error={errors.kcal} />
+        <legend className="mb-2 text-[13px] font-semibold text-ink-2">{tr("Valores", "Values", "Valori")} {per}</legend>
+        <Field label={tr("Calorías", "Calories", "Calorii")} inputMode="decimal" suffix="kcal" value={s.kcal} onChange={(e) => set("kcal", e.target.value)} error={errors.kcal} />
         <div className="grid grid-cols-3 gap-2">
-          <MacroField macro="proteinG" text={tr("Proteína", "Protein")} value={s.proteinG} onChange={(v) => set("proteinG", v)} error={errors.proteinG} />
-          <MacroField macro="fatG" text={tr("Grasa", "Fat")} value={s.fatG} onChange={(v) => set("fatG", v)} error={errors.fatG} />
-          <MacroField macro="carbsG" text={tr("Carbos", "Carbs")} value={s.carbsG} onChange={(v) => set("carbsG", v)} error={errors.carbsG} />
+          <MacroField macro="proteinG" text={tr("Proteína", "Protein", "Proteine")} value={s.proteinG} onChange={(v) => set("proteinG", v)} error={errors.proteinG} />
+          <MacroField macro="fatG" text={tr("Grasa", "Fat", "Grăsimi")} value={s.fatG} onChange={(v) => set("fatG", v)} error={errors.fatG} />
+          <MacroField macro="carbsG" text={tr("Carbos", "Carbs", "Carbohidrați")} value={s.carbsG} onChange={(v) => set("carbsG", v)} error={errors.carbsG} />
         </div>
         {mismatch?.differs && (
           <Notice icon={<TriangleExclamationPoint size={18} className="text-serious" />}>
             {tr(
               `Con esos macros darían unas ${fmtKcal(mismatch.expectedKcal)} kcal, no ${fmtKcal(kcal ?? 0)}. Revisá que no haya un error de tipeo (fibra o alcohol pueden explicar diferencias chicas).`,
               `Those macros add up to about ${fmtKcal(mismatch.expectedKcal)} kcal, not ${fmtKcal(kcal ?? 0)}. Check for a typo (fiber or alcohol can explain small differences).`,
+              `Macronutrienții însumează aproximativ ${fmtKcal(mismatch.expectedKcal)} kcal, nu ${fmtKcal(kcal ?? 0)}. Verifică cifrele. Fibrele sau alcoolul pot explica diferențe mici.`,
             )}
           </Notice>
         )}
@@ -323,18 +326,18 @@ function FoodForm({
           size={22}
           className={`transition-[color,scale] duration-500 ease-bouncy ${s.favorite ? "scale-110 fill-current text-warning" : "text-ink-2"}`}
         />
-        <span className="flex-1 font-medium">{tr("Favorito (aparece primero)", "Favorite (shown first)")}</span>
+        <span className="flex-1 font-medium">{tr("Favorito (aparece primero)", "Favorite (shown first)", "Favorit (afișat primul)")}</span>
       </button>
 
       <div className="flex gap-2 pb-2">
         {initial.food && (
           <Button
             variant="secondary"
-            aria-label={tr("Borrar alimento", "Delete food")}
+            aria-label={tr("Borrar alimento", "Delete food", "Șterge alimentul")}
             className="px-4"
             onClick={() => {
               archive.mutate(initial.food!.id);
-              toast({ message: tr(`Borraste ${initial.food!.name}. Lo ya registrado no cambia.`, `Deleted ${initial.food!.name}. Already logged entries don’t change.`) });
+              toast({ message: tr(`Borraste ${initial.food!.name}. Lo ya registrado no cambia.`, `Deleted ${initial.food!.name}. Already logged entries don’t change.`, `Ai șters ${initial.food!.name}. Înregistrările existente rămân neschimbate.`) });
               onDone();
             }}
           >

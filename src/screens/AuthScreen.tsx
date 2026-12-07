@@ -1,9 +1,10 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { type FormEvent, useEffect, useState } from "react";
 import type { AuthConfigResponse, CheckoutStatusResponse, MeResponse } from "../../shared/api";
+import { isLang } from "../../shared/i18n";
 import { Button, Field, Segmented } from "../components/ui";
 import { ApiError, api, errorMessage } from "../lib/api";
-import { setLang, tr, useLang } from "../lib/i18n";
+import { LANGUAGE_OPTIONS, setLang, tr, useLang } from "../lib/i18n";
 import { keys } from "../lib/queries";
 
 // Al volver del pago, Stripe manda a /?checkout=cs_…  Se guarda en el dispositivo
@@ -115,53 +116,62 @@ export function AuthScreen() {
 
   return (
     <div className="stagger relative mx-auto flex min-h-dvh max-w-sm flex-col justify-center px-5 py-10">
-      <button
-        type="button"
-        lang={lang === "es" ? "en" : "es"}
-        onClick={() => setLang(lang === "es" ? "en" : "es")}
+      <select
+        aria-label={tr("Idioma", "Language", "Limbă")}
+        value={lang}
+        onChange={(event) => {
+          const next = event.target.value;
+          if (isLang(next)) {
+            setLang(next);
+            setError(null);
+            setFields({});
+          }
+        }}
         className="press glass absolute top-[max(env(safe-area-inset-top),0.75rem)] right-4 min-h-10 rounded-full px-4 text-sm font-semibold text-ink-2"
       >
-        {lang === "es" ? "English" : "Español"}
-      </button>
+        {LANGUAGE_OPTIONS.map(({ value, label }) => (
+          <option value={value} lang={value} key={value}>{label}</option>
+        ))}
+      </select>
       <div className="mb-9">
         <img src="/favicon.svg" alt="" className="size-16 rounded-[1.25rem] shadow-float" />
         <h1 className="mt-5 font-display text-5xl font-extrabold tracking-tight">Macros</h1>
-        <p className="mt-1.5 text-lg text-ink-2">{tr("Comidas, macros y peso.", "Meals, macros and weight.")}</p>
+        <p className="mt-1.5 text-lg text-ink-2">{tr("Comidas, macros y peso.", "Meals, macros and weight.", "Mese, macronutrienți și greutate.")}</p>
       </div>
 
       {checkoutId && checkout.isPending && (
         <p role="status" className="mb-4 rounded-2xl bg-raised px-4 py-3 text-sm text-ink-2">
-          {tr("Confirmando tu pago…", "Confirming your payment…")}
+          {tr("Confirmando tu pago…", "Confirming your payment…", "Se confirmă plata…")}
         </p>
       )}
       {paid && (
         <p role="status" className="mb-4 rounded-2xl bg-accent-soft px-4 py-3 text-sm font-semibold text-accent-text">
-          {tr("Pago confirmado. Creá tu cuenta para empezar.", "Payment confirmed. Create your account to get started.")}
+          {tr("Pago confirmado. Creá tu cuenta para empezar.", "Payment confirmed. Create your account to get started.", "Plata a fost confirmată. Creează-ți un cont pentru a începe.")}
         </p>
       )}
       {checkoutState === "used" && (
         <p role="status" className="mb-4 rounded-2xl bg-raised px-4 py-3 text-sm text-ink-2">
-          {tr("Esa compra ya tiene una cuenta. Entrá con tu email y contraseña.", "That purchase already has an account. Log in with your email and password.")}
+          {tr("Esa compra ya tiene una cuenta. Entrá con tu email y contraseña.", "That purchase already has an account. Log in with your email and password.", "Această achiziție este deja asociată unui cont. Autentifică-te cu adresa de e-mail și parola.")}
         </p>
       )}
       {(checkoutState === "invalid" || checkout.isError) && (
         <p role="alert" className="mb-4 rounded-2xl bg-raised px-4 py-3 text-sm text-critical">
           {checkout.isError
-            ? tr("No pudimos confirmar tu pago. Recargá la página para reintentar.", "We couldn't confirm your payment. Reload the page to try again.")
-            : tr("No encontramos un pago válido. Si ya pagaste, escribinos.", "We couldn't find a valid payment. If you already paid, get in touch.")}
+            ? tr("No pudimos confirmar tu pago. Recargá la página para reintentar.", "We couldn't confirm your payment. Reload the page to try again.", "Plata nu a putut fi confirmată. Reîncarcă pagina pentru a încerca din nou.")
+            : tr("No encontramos un pago válido. Si ya pagaste, escribinos.", "We couldn't find a valid payment. If you already paid, get in touch.", "Nu am găsit o plată validă. Dacă ai plătit deja, contactează-ne.")}
         </p>
       )}
 
       <Segmented
-        label={tr("Modo", "Mode")}
+        label={tr("Modo", "Mode", "Mod")}
         value={mode}
         onChange={(m) => {
           setMode(m);
           setError(null);
         }}
         options={[
-          { value: "login", label: tr("Entrar", "Log in") },
-          { value: "signup", label: tr("Crear cuenta", "Sign up") },
+          { value: "login", label: tr("Entrar", "Log in", "Autentificare") },
+          { value: "signup", label: tr("Crear cuenta", "Sign up", "Creează cont") },
         ]}
       />
 
@@ -169,10 +179,10 @@ export function AuthScreen() {
         {mode === "signup" && !paid && buyUrl && (
           <div className="space-y-2 rounded-2xl bg-raised p-4">
             <p className="text-sm text-ink-2">
-              {tr("Para crear una cuenta hace falta un pago único. Después de pagar volvés acá y elegís tu contraseña.", "Creating an account takes a one-time payment. After paying you come back here and choose your password.")}
+              {tr("Para crear una cuenta hace falta un pago único. Después de pagar volvés acá y elegís tu contraseña.", "Creating an account takes a one-time payment. After paying you come back here and choose your password.", "Crearea unui cont necesită o plată unică. După plată, revii aici și îți alegi parola.")}
             </p>
             <a href={buyUrl} className="press inline-flex min-h-13 w-full items-center justify-center rounded-2xl bg-primary px-5 text-base font-semibold text-on-primary">
-              {tr("Comprar acceso", "Buy access")}
+              {tr("Comprar acceso", "Buy access", "Cumpără acces")}
             </a>
           </div>
         )}
@@ -187,27 +197,27 @@ export function AuthScreen() {
           error={fields.email}
         />
         <Field
-          label={tr("Contraseña", "Password")}
+          label={tr("Contraseña", "Password", "Parolă")}
           type="password"
           autoComplete={mode === "login" ? "current-password" : "new-password"}
           required
           minLength={mode === "signup" ? 8 : undefined}
           value={password}
           onChange={(e) => setPassword(e.target.value)}
-          hint={mode === "signup" ? tr("Mínimo 8 caracteres.", "At least 8 characters.") : undefined}
+          hint={mode === "signup" ? tr("Mínimo 8 caracteres.", "At least 8 characters.", "Cel puțin 8 caractere.") : undefined}
           error={fields.password}
         />
         {mode === "signup" && (
           <>
-            <Field label={tr("Nombre (opcional)", "Name (optional)")} autoComplete="given-name" value={name} onChange={(e) => setName(e.target.value)} />
+            <Field label={tr("Nombre (opcional)", "Name (optional)", "Nume (opțional)")} autoComplete="given-name" value={name} onChange={(e) => setName(e.target.value)} />
             {!paid && (
               <Field
-                label={buyUrl ? tr("Código de alta (si te dieron uno)", "Signup code (if you were given one)") : tr("Código de alta", "Signup code")}
+                label={buyUrl ? tr("Código de alta (si te dieron uno)", "Signup code (if you were given one)", "Cod de înscriere (dacă ai primit unul)") : tr("Código de alta", "Signup code", "Cod de înscriere")}
                 autoComplete="off"
                 required
                 value={signupCode}
                 onChange={(e) => setSignupCode(e.target.value)}
-                hint={buyUrl ? undefined : tr("Es el SIGNUP_CODE que configuraste en el servidor.", "The SIGNUP_CODE you set on the server.")}
+                hint={buyUrl ? undefined : tr("Es el SIGNUP_CODE que configuraste en el servidor.", "The SIGNUP_CODE you set on the server.", "Codul SIGNUP_CODE configurat pe server.")}
                 error={fields.signupCode}
               />
             )}
@@ -219,7 +229,7 @@ export function AuthScreen() {
           </p>
         )}
         <Button type="submit" loading={busy} className="w-full">
-          {mode === "login" ? tr("Entrar", "Log in") : tr("Crear cuenta", "Sign up")}
+          {mode === "login" ? tr("Entrar", "Log in", "Autentificare") : tr("Crear cuenta", "Sign up", "Creează cont")}
         </Button>
       </form>
     </div>

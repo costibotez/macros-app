@@ -27,6 +27,14 @@ export const labelRoutes = new Hono<AppEnv>().post("/scan", validate("json", lab
     // Clave del usuario: sin cupo, y no se guarda ni se registra.
     reader = { provider, apiKey, ownKey: true, model: provider === "openai" ? c.env.OPENAI_MODEL : c.env.ANTHROPIC_MODEL };
   } else {
+    const serverKey = c.env.ANTHROPIC_API_KEY;
+    if (!serverKey) {
+      throw new ApiError(503, "label_disabled", L(
+        "La lectura con IA incluida está apagada. Cargá tu propia API key en Ajustes.",
+        "Included AI reading is off. Add your own API key in Settings.",
+        "Citirea etichetelor cu AI este dezactivată. Adaugă propria cheie API în Setări.",
+      ));
+    }
     const [[user], paid, monthUsed, dayUsed] = await Promise.all([
       db.select({ email: schema.users.email }).from(schema.users).where(eq(schema.users.id, userId)).limit(1),
       isPaidUser(db, userId),
@@ -37,7 +45,7 @@ export const labelRoutes = new Hono<AppEnv>().post("/scan", validate("json", lab
     const dailyLimit = Number(c.env.AI_DAILY_LIMIT) || 40;
     const access = labelAccess({
       ownKey: false,
-      serverKey: Boolean(c.env.ANTHROPIC_API_KEY),
+      serverKey: true,
       unlimited: isUnlimitedEmail(c.env.AI_UNLIMITED_EMAILS, user?.email ?? ""),
       monthUsed,
       dayUsed,
@@ -45,14 +53,11 @@ export const labelRoutes = new Hono<AppEnv>().post("/scan", validate("json", lab
       dailyLimit,
     });
     if (access.via === "denied") {
-      if (access.reason === "disabled") {
-        throw new ApiError(503, "label_disabled", L("La lectura con IA incluida está apagada. Cargá tu propia API key en Ajustes.", "Included AI reading is off. Add your own API key in Settings."));
-      }
       if (access.reason === "daily_limit") {
-        throw new ApiError(429, "label_daily_limit", L(`Llegaste al límite de ${dailyLimit} lecturas por día. Cargalo a mano.`, `You reached the limit of ${dailyLimit} reads per day. Enter it manually.`));
+        throw new ApiError(429, "label_daily_limit", L(`Llegaste al límite de ${dailyLimit} lecturas por día. Cargalo a mano.`, `You reached the limit of ${dailyLimit} reads per day. Enter it manually.`, `Ai atins limita de ${dailyLimit} de scanări pe zi. Introdu valorile manual.`));
       }
       if (freeLimit === 0) {
-        throw new ApiError(429, "label_not_included", L("Tu cuenta no incluye lecturas con IA. Cargá tu propia API key en Ajustes, o cargalo a mano.", "Your account doesn't include AI reads. Add your own API key in Settings, or enter it manually."));
+        throw new ApiError(429, "label_not_included", L("Tu cuenta no incluye lecturas con IA. Cargá tu propia API key en Ajustes, o cargalo a mano.", "Your account doesn't include AI reads. Add your own API key in Settings, or enter it manually.", "Contul tău nu include scanări cu AI. Adaugă propria cheie API în Setări sau introdu valorile manual."));
       }
       throw new ApiError(
         429,
@@ -60,15 +65,16 @@ export const labelRoutes = new Hono<AppEnv>().post("/scan", validate("json", lab
         L(
           `Usaste las ${freeLimit} lecturas incluidas de este mes. Cargá tu propia API key en Ajustes para seguir, o cargalo a mano.`,
           `You used this month's ${freeLimit} included reads. Add your own API key in Settings to keep going, or enter it manually.`,
+          `Ai folosit toate scanările incluse luna aceasta (${freeLimit}). Adaugă propria cheie API în Setări sau introdu valorile manual.`,
         ),
       );
     }
     // Se cuenta el intento: cada llamada a la IA cuesta, salga bien o no.
     await recordUsage(db, userId);
-    reader = { provider: "anthropic", apiKey: c.env.ANTHROPIC_API_KEY, ownKey: false, model: c.env.ANTHROPIC_MODEL };
+    reader = { provider: "anthropic", apiKey: serverKey, ownKey: false, model: c.env.ANTHROPIC_MODEL };
   }
 
-  const extraction = await readNutritionLabel(reader, image, mediaType);
+  const extraction = await readNutritionLabel(reader, image, mediaType, requestLang(c));
   if (!extraction.is_nutrition_label) {
     throw new ApiError(
       422,
@@ -76,6 +82,7 @@ export const labelRoutes = new Hono<AppEnv>().post("/scan", validate("json", lab
       L(
         "No encontré una tabla nutricional en la foto. Acercate a la tabla, con buena luz y sin reflejos.",
         "I couldn't find a nutrition table in the photo. Get closer to the table, with good light and no glare.",
+        "Nu am găsit un tabel nutrițional în fotografie. Apropie camera de etichetă și fotografiaz-o la lumină bună, fără reflexii.",
       ),
     );
   }
@@ -89,8 +96,8 @@ export const offRoutes = new Hono<AppEnv>()
   })
   .get("/:barcode", async (c) => {
   const parsed = barcodeSchema.safeParse(c.req.param("barcode"));
-  if (!parsed.success) throw badRequest(L("Código de barras inválido", "Invalid barcode"));
-  const draft = await lookupBarcode(c.env, parsed.data);
+  if (!parsed.success) throw badRequest(L("Código de barras inválido", "Invalid barcode", "Cod de bare nevalid"));
+  const draft = await lookupBarcode(c.env, parsed.data, requestLang(c));
   return c.json({ found: draft != null, draft });
 });
 
@@ -121,9 +128,9 @@ export const pushRoutes = new Hono<AppEnv>()
 
   .post("/test", async (c) => {
     const config = vapidConfig(c.env);
-    if (!config) throw new ApiError(503, "push_disabled", L("Las notificaciones no están configuradas.", "Notifications are not set up."));
+    if (!config) throw new ApiError(503, "push_disabled", L("Las notificaciones no están configuradas.", "Notifications are not set up.", "Notificările nu sunt configurate."));
     const result = await pushToUser(c.get("db"), config, c.get("userId"));
-    if (result.total === 0) throw badRequest(L("Este dispositivo no tiene las notificaciones activadas.", "Notifications are not enabled on this device."));
+    if (result.total === 0) throw badRequest(L("Este dispositivo no tiene las notificaciones activadas.", "Notifications are not enabled on this device.", "Notificările nu sunt activate pe acest dispozitiv."));
     return c.json(result);
   });
 

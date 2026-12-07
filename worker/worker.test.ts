@@ -108,14 +108,16 @@ describe("idioma de los errores", () => {
       body: JSON.stringify({ email: "a@b.co", password: "corta", signupCode: "x" }),
     });
 
-  it("responde en castellano o en inglés según x-lang", async () => {
+  it("responde en castellano, inglés o rumano según x-lang", async () => {
     expect(((await (await send("es")).json()) as { message: string }).message).toMatch(/contraseña/);
     expect(((await (await send("en")).json()) as { message: string }).message).toMatch(/password/i);
+    expect(((await (await send("ro")).json()) as { message: string }).message).toBe("Parola trebuie să aibă cel puțin 8 caractere");
   });
 
-  it("los errores propios traen los dos textos", () => {
-    const err = badRequest(L("Fecha inválida", "Invalid date"));
+  it("los errores propios traen los textos localizados", () => {
+    const err = badRequest(L("Fecha inválida", "Invalid date", "Dată nevalidă"));
     expect(pick(err.text, "en")).toBe("Invalid date");
+    expect(pick(err.text, "ro")).toBe("Dată nevalidă");
     expect(err.message).toBe("Fecha inválida");
   });
 });

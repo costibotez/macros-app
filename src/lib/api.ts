@@ -22,8 +22,8 @@ export function isUnauthorized(error: unknown): boolean {
 
 export function errorMessage(error: unknown): string {
   if (error instanceof ApiError) return error.message;
-  if (error instanceof TypeError) return tr("Sin conexión. Probá de nuevo en un rato.", "No connection. Try again in a while.");
-  return tr("Algo salió mal. Probá de nuevo.", "Something went wrong. Try again.");
+  if (error instanceof TypeError) return tr("Sin conexión. Probá de nuevo en un rato.", "No connection. Try again in a while.", "Nu există conexiune. Încearcă din nou peste puțin timp.");
+  return tr("Algo salió mal. Probá de nuevo.", "Something went wrong. Try again.", "A apărut o eroare. Încearcă din nou.");
 }
 
 async function request<T>(method: string, path: string, body?: unknown, signal?: AbortSignal): Promise<T> {

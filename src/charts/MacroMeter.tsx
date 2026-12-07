@@ -7,14 +7,14 @@ import { fmtG } from "../lib/format";
 import { tr } from "../lib/i18n";
 
 export function macroLabel(macro: MacroKey): string {
-  if (macro === "proteinG") return tr("Proteína", "Protein");
-  if (macro === "fatG") return tr("Grasa", "Fat");
-  return tr("Carbos", "Carbs");
+  if (macro === "proteinG") return tr("Proteína", "Protein", "Proteine");
+  if (macro === "fatG") return tr("Grasa", "Fat", "Grăsimi");
+  return tr("Carbos", "Carbs", "Carbohidrați");
 }
 
 export function macroShort(macro: MacroKey): string {
   if (macro === "proteinG") return "P";
-  if (macro === "fatG") return tr("G", "F");
+  if (macro === "fatG") return tr("G", "F", "G");
   return "C";
 }
 
@@ -62,10 +62,10 @@ export function MacroMeter({
 }) {
   const ratio = goal > 0 ? consumed / goal : 0;
   const left = goal - consumed;
-  const status = goal <= 0 ? "" : left >= 0.5 ? tr(`Faltan ${fmtG(left)} g`, `${fmtG(left)} g to go`)
+  const status = goal <= 0 ? "" : left >= 0.5 ? tr(`Faltan ${fmtG(left)} g`, `${fmtG(left)} g to go`, `Mai rămân ${fmtG(left)} g`)
         : left > -0.5
-          ? tr("Justo", "Right on")
-          : tr(`${fmtG(-left)} g de más`, `${fmtG(-left)} g over`);
+          ? tr("Justo", "Right on", "Exact cât trebuie")
+          : tr(`${fmtG(-left)} g de más`, `${fmtG(-left)} g over`, `${fmtG(-left)} g în plus`);
 
   if (compact) {
     return (
@@ -74,7 +74,7 @@ export function MacroMeter({
           <MacroDot macro={macro} className="size-2" />
           <span className="truncate">{macroLabel(macro)}</span>
         </span>
-        <p className="mt-1 truncate tabular" aria-label={`${macroLabel(macro)}: ${fmtG(consumed)} ${tr("de", "of")} ${fmtG(goal)} g`}>
+        <p className="mt-1 truncate tabular" aria-label={`${macroLabel(macro)}: ${fmtG(consumed)} ${tr("de", "of", "din")} ${fmtG(goal)} g`}>
           <span className="font-display text-xl font-bold">{fmtG(consumed)}</span>
           <span className="text-xs text-ink-2">{goal > 0 && ` / ${fmtG(goal)}`} g</span>
         </p>
@@ -103,7 +103,7 @@ export function MacroMeter({
         aria-valuemin={0}
         aria-valuemax={Math.round(goal)}
         aria-valuenow={Math.round(consumed)}
-        aria-valuetext={`${fmtG(consumed)} ${tr("de", "of")} ${fmtG(goal)} g. ${status}`}
+        aria-valuetext={`${fmtG(consumed)} ${tr("de", "of", "din")} ${fmtG(goal)} g. ${status}`}
         className="mt-2 h-3 rounded-full"
         style={trackStyle(macro)}
       >
