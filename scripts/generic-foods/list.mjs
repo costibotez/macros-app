@@ -347,9 +347,17 @@ export const GENERIC_FOODS = [
   ["Empanada de carne", "Beef empanada", "Empanada cu carne de vită", "Restaurant, Latino, empanadas, beef, prepared", [90, "1 unidad", "1 empanada", "1 empanada"]],
   ["Lasaña", "Lasagna", "Lasagna", "Lasagna with meat & sauce, frozen entree"],
   ["Sopa de verduras", "Vegetable soup", "Supă de legume", "Soup, vegetable soup, condensed, low sodium, prepared with equal volume water"],
+  // FNDDS 2019–2020: Pad Thai, NFS.
+  ["Pad thai", "Pad Thai", "Pad Thai", { id: 2344288, kcal: 154, proteinG: 8.13, fatG: 7.5, carbsG: 14.4 }, [200, "1 taza", "1 cup", "1 cană"]],
+  // FNDDS 2019–2020: Noodle soup, NFS.
+  ["Sopa de fideos", "Noodle soup", "Supă cu tăiței", { id: 2344633, kcal: 67, proteinG: 1.55, fatG: 2.68, carbsG: 9.17 }, [301, "1 tazón", "1 bowl", "1 bol"], ["supă de tăiței"]],
+  // FNDDS 2019–2020: Lettuce, salad with avocado, tomato, and/or carrots, no dressing.
+  ["Ensalada de palta (sin aderezo)", "Avocado salad (no dressing)", "Salată cu avocado (fără dressing)", { id: 2345344, kcal: 52, proteinG: 1.43, fatG: 3.42, carbsG: 5.1 }, [87, "1 taza", "1 cup", "1 cană"], ["salată de avocado", "ensalada de aguacate"]],
+  // FNDDS 2019–2020: Chicken breast, fried, coated, prepared skinless, coating eaten, from raw.
+  ["Milanesa de pollo", "Chicken schnitzel", "Șnițel de pui", { id: 2341381, kcal: 219, proteinG: 24.6, fatG: 9.99, carbsG: 6.01 }, [140, "1 unidad", "1 schnitzel", "1 bucată"]],
 ];
 
-// Valores por 100 g de las fichas de producto compartidas por el usuario.
+// Valores por 100 g de los productos compartidos por el usuario.
 export const CATALOG_PRODUCTS = [
   {
     id: "kfc-hot-booster",
@@ -375,5 +383,98 @@ export const CATALOG_PRODUCTS = [
     fatG: 10.6,
     carbsG: 27.7,
     serving: { g: 250, es: "1 unidad", en: "1 wrap", ro: "1 lipie" },
+  },
+  // Productos de 7-Eleven Tailandia. La foto identifica los productos, pero no permite leer los nutrientes.
+  {
+    // Estimación: 105 g de dumplings al vapor (FNDDS 2344192) y 15 g de salsa agridulce (2345856).
+    id: "cp-pork-chive-wontons",
+    es: "Gyoza CP de cerdo y ciboulette (estimación)",
+    en: "CP pork and chive wontons with dipping sauce (estimate)",
+    ro: "Gyoza CP cu porc, arpagic și sos (estimare)",
+    brand: "CP",
+    kcal: 118.1,
+    proteinG: 6.1,
+    fatG: 4,
+    carbsG: 14.5,
+    serving: { g: 120, es: "1 paquete", en: "1 pack", ro: "1 pachet" },
+    aliases: ["gyoza de la 7-eleven", "gyoza de la 7eleven", "7 eleven", "7‑eleven", "pork dumplings"],
+  },
+  {
+    // Estimación: 60 g de arroz glutinoso cocido (FNDDS 2343906) y 40 g de salchicha de cerdo (2341603).
+    id: "ezygo-sticky-rice-pork-burger",
+    es: "Hamburguesa Ezygo de arroz glutinoso y cerdo fermentado (estimación)",
+    en: "Ezygo sticky rice burger with fried fermented pork (estimate)",
+    ro: "Burger Ezygo de orez lipicios cu porc fermentat prăjit (estimare)",
+    brand: "Ezygo",
+    kcal: 187.6,
+    proteinG: 8.6,
+    fatG: 11,
+    carbsG: 13.2,
+    aliases: ["7-Eleven", "7Eleven", "7 Eleven", "7‑Eleven", "แหนมหมูทอด"],
+  },
+  {
+    // Estimación: sándwich de jamón y queso en pan blanco (FNDDS 2342410).
+    id: "7-eleven-ham-cheese-sandwich",
+    es: "Sándwich de jamón y queso de 7-Eleven (estimación)",
+    en: "7-Eleven ham and cheese sandwich (estimate)",
+    ro: "Sandviș cu șuncă și brânză de la 7-Eleven (estimare)",
+    kcal: 214,
+    proteinG: 14.1,
+    fatG: 7.5,
+    carbsG: 22.4,
+    aliases: ["ham cheese sandwich", "7Eleven", "7 Eleven", "7‑Eleven", "แฮมชีส"],
+  },
+  {
+    // Identificación provisional; se usa como referencia un pastelito de chocolate (FNDDS 2343353).
+    id: "7-eleven-chocolate-dessert",
+    es: "Postre de chocolate de 7-Eleven (estimación)",
+    en: "7-Eleven chocolate dessert (estimate)",
+    ro: "Desert de ciocolată de la 7-Eleven (estimare)",
+    kcal: 399,
+    proteinG: 3.6,
+    fatG: 15.9,
+    carbsG: 60.3,
+    aliases: ["7Eleven", "7 Eleven", "7‑Eleven", "chocolate cake"],
+  },
+];
+
+// Valores estimados por 100 g a partir de las porciones de ingredientes USDA indicadas.
+export const CATALOG_RECIPES = [
+  {
+    // 150 g de arroz cocido (168878), 100 g de lomo de cerdo (2341282) y 50 g de salsa curry (2345735).
+    id: "recipe-pork-curry-with-rice",
+    es: "Arroz con cerdo al curry (estimación)",
+    en: "Pork curry with rice (estimate)",
+    ro: "Orez cu curry de porc (estimare)",
+    kcal: 125.3,
+    proteinG: 9.8,
+    fatG: 2.6,
+    carbsG: 15,
+    serving: { g: 300, es: "1 porción", en: "1 serving", ro: "1 porție" },
+  },
+  {
+    // 150 g de arroz cocido (168878) y 90 g de pato asado con piel, sin hueso (2341548).
+    id: "recipe-rice-with-duck-leg",
+    es: "Arroz con pata de pato (estimación)",
+    en: "Rice with duck leg (estimate)",
+    ro: "Orez cu pulpă de rață (estimare)",
+    kcal: 207.3,
+    proteinG: 8.8,
+    fatG: 10.8,
+    carbsG: 17.6,
+    serving: { g: 240, es: "1 porción", en: "1 serving", ro: "1 porție" },
+  },
+  {
+    // 150 g de polenta (171655), 60 g de feta como referencia para telemea (173420) y 40 g de crema agria (2341017).
+    id: "recipe-polenta-with-cheese-and-sour-cream",
+    es: "Polenta con queso y crema agria (estimación)",
+    en: "Polenta with cheese and sour cream (estimate)",
+    ro: "Mămăligă cu brânză și smântână (estimare)",
+    kcal: 137.9,
+    proteinG: 4.8,
+    fatG: 8.6,
+    carbsG: 10.6,
+    serving: { g: 250, es: "1 porción", en: "1 serving", ro: "1 porție" },
+    aliases: ["mamaliga cu branza si smanatana"],
   },
 ];

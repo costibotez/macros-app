@@ -3,7 +3,7 @@
 // (SR Legacy, https://fdc.nal.usda.gov/download-datasets). Uso:
 //   npm run foods:build -- /ruta/a/FoodData_Central_sr_legacy_food_csv_2018-04
 import { readFileSync, writeFileSync } from "node:fs";
-import { CATALOG_PRODUCTS, GENERIC_FOODS } from "./list.mjs";
+import { CATALOG_PRODUCTS, CATALOG_RECIPES, GENERIC_FOODS } from "./list.mjs";
 
 const dir = process.argv[2];
 if (!dir) {
@@ -102,7 +102,7 @@ if (missing.length) {
   console.error(`No encontré ${missing.length} descripciones del USDA:\n\n${missing.join("\n\n")}`);
   process.exit(1);
 }
-out.push(...CATALOG_PRODUCTS);
+out.push(...CATALOG_PRODUCTS, ...CATALOG_RECIPES);
 const ids = new Set();
 for (const e of out) {
   if (ids.has(e.id)) throw new Error(`id repetido: ${e.id}`);
