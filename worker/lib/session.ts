@@ -62,6 +62,14 @@ export const requireUser: MiddlewareHandler<AppEnv> = async (c, next) => {
     deleteCookie(c, COOKIE_NAME, { path: "/" });
     throw new ApiError(401, "unauthenticated", L("Tu sesión expiró, volvé a entrar", "Your session expired, please sign in again", "Sesiunea a expirat. Autentifică-te din nou"));
   }
+  const expectedAccount = c.req.header("x-macros-account");
+  if (expectedAccount && expectedAccount !== session.userId) {
+    throw new ApiError(409, "account_mismatch", L(
+      "La sesión cambió. Entrá en la cuenta donde guardaste los cambios.",
+      "The session changed. Sign in to the account where you saved these changes.",
+      "Sesiunea s-a schimbat. Autentifică-te în contul în care ai salvat modificările.",
+    ));
+  }
 
   if (session.expiresAt - now < RENEW_BELOW_MS) {
     const expiresAt = now + SESSION_TTL_MS;

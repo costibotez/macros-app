@@ -4,7 +4,7 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { registerSW } from "virtual:pwa-register";
 import { App } from "./App";
-import { CACHE_MAX_AGE, persister, queryClient } from "./lib/cache";
+import { CACHE_BUSTER, CACHE_MAX_AGE, cacheDehydrateOptions, persister, queryClient } from "./lib/cache";
 import { applyTheme } from "./lib/theme";
 
 applyTheme();
@@ -19,8 +19,8 @@ createRoot(document.getElementById("root")!).render(
       persistOptions={{
         persister,
         maxAge: CACHE_MAX_AGE,
-        buster: "1",
-        dehydrateOptions: { shouldDehydrateQuery: (q) => q.state.status === "success" },
+        buster: CACHE_BUSTER,
+        dehydrateOptions: cacheDehydrateOptions,
       }}
     >
       <App />

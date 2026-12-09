@@ -30,10 +30,12 @@ import { useSession } from "../lib/session";
 import { LANGUAGE_OPTIONS, locale, setLang, tr, useLang } from "../lib/i18n";
 import { getThemePref, setThemePref, type ThemePref } from "../lib/theme";
 import { useDesktop } from "../lib/useDesktop";
+import { hasPendingWrites, useOnline } from "../lib/offline";
 
 export function SettingsScreen() {
   const desktop = useDesktop();
   const { user, settings, goalProfiles } = useSession();
+  const online = useOnline();
   const update = useUpdateSettings();
   const toast = useToast();
   const [goal, setGoal] = useState<GoalProfileDTO | "new" | null>(null);
@@ -214,7 +216,20 @@ export function SettingsScreen() {
               icon={<LogOut size={19} />}
               color="var(--critical)"
               onClick={async () => {
-                await api.post("/auth/logout").catch(() => {});
+                if (!online || hasPendingWrites(user.id)) {
+                  toast({ tone: "error", message: tr(
+                    "Conectate y sincronizá los cambios antes de cerrar sesión.",
+                    "Connect and sync your changes before logging out.",
+                    "Conectează-te și sincronizează modificările înainte de deconectare.",
+                  ) });
+                  return;
+                }
+                try {
+                  await api.post("/auth/logout");
+                } catch (error) {
+                  toast({ tone: "error", message: errorMessage(error) });
+                  return;
+                }
                 setSessionFlag(false);
                 await clearLocalData();
                 window.location.replace("/");

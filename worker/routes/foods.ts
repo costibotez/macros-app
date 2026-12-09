@@ -1,6 +1,6 @@
 import { and, asc, desc, eq, isNull, ne } from "drizzle-orm";
 import { Hono } from "hono";
-import { foodInputSchema, foodPatchSchema } from "../../shared/api";
+import { foodCreateSchema, foodPatchSchema } from "../../shared/api";
 import { type Database, schema } from "../db/client";
 import type { FoodRow } from "../db/schema";
 import { ApiError, badRequest, notFound } from "../lib/errors";
@@ -45,17 +45,22 @@ export const foodRoutes = new Hono<AppEnv>()
     return c.json(rows.map(toFood));
   })
 
-  .post("/", validate("json", foodInputSchema), async (c) => {
-    const body = c.req.valid("json");
+  .post("/", validate("json", foodCreateSchema), async (c) => {
+    const { id = crypto.randomUUID(), ...body } = c.req.valid("json");
     const db = c.get("db");
     const userId = c.get("userId");
-    await assertBarcodeFree(db, userId, body.barcode);
+    const existing = await findOwnedFood(db, userId, id);
+    if (existing) return c.json(toFood(existing), 201);
+    await assertBarcodeFree(db, userId, body.barcode, id);
     const now = Date.now();
     const [created] = await db
       .insert(schema.foods)
-      .values({ id: crypto.randomUUID(), userId, ...body, createdAt: now, updatedAt: now })
+      .values({ id, userId, ...body, createdAt: now, updatedAt: now })
+      .onConflictDoNothing({ target: schema.foods.id })
       .returning();
-    return c.json(toFood(created), 201);
+    const saved = created ?? await findOwnedFood(db, userId, id);
+    if (!saved) throw notFound(L("Alimento", "Food", "Aliment"));
+    return c.json(toFood(saved), 201);
   })
 
   .patch("/:id", validate("json", foodPatchSchema), async (c) => {

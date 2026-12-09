@@ -144,6 +144,8 @@ export const foodPatchSchema = z.object({
   favorite: z.boolean().optional(),
 });
 
+export const foodCreateSchema = foodInputSchema.safeExtend({ id: idSchema.optional() });
+
 // ---------------------------------------------------------------------------
 // Registro de comidas
 // ---------------------------------------------------------------------------

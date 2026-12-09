@@ -155,19 +155,18 @@ export const entryRoutes = new Hono<AppEnv>()
         createdAt: now,
         updatedAt: now,
       };
-      await db.batch([
-        db.insert(schema.logEntries).values(row).onConflictDoNothing(),
-        // Recordar la última cantidad para poder cargarlo de nuevo en un toque.
-        db
-          .update(schema.foods)
-          .set({
-            useCount: sql`${schema.foods.useCount} + 1`,
-            lastUsedAt: now,
-            defaultQuantity: body.quantity,
-            defaultUnit: body.unit,
-          })
-          .where(eq(schema.foods.id, food.id)),
-      ]);
+      // Update defaults only when the insert wins, even if two retries reach the server at once.
+      const inserted = db.insert(schema.logEntries).values(row).onConflictDoNothing().returning({ id: schema.logEntries.id });
+      const remember = db
+        .update(schema.foods)
+        .set({
+          useCount: sql`${schema.foods.useCount} + 1`,
+          lastUsedAt: now,
+          defaultQuantity: body.quantity,
+          defaultUnit: body.unit,
+        })
+        .where(and(eq(schema.foods.id, food.id), sql`exists (select 1 from inserted)`));
+      await db.execute(sql`with inserted as (${inserted.getSQL()}) ${remember.getSQL()}`);
     }
 
     // Idempotente: si el cliente reintenta con el mismo id, devuelve lo guardado.

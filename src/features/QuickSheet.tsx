@@ -71,8 +71,10 @@ function QuickForm({
   const finalKcal = kcal.trim() === "" ? fromMacros : (values.kcal ?? 0);
   const canSave = !invalid && finalKcal > 0;
 
-  function save() {
-    if (!canSave) return;
+  const saving = add.isPending || update.isPending;
+
+  async function save() {
+    if (!canSave || saving) return;
     const macros = {
       kcal: Math.round(finalKcal * 10) / 10,
       proteinG: values.proteinG ?? 0,
@@ -80,15 +82,18 @@ function QuickForm({
       carbsG: values.carbsG ?? 0,
     };
     const label = name.trim() || tr("Carga rápida", "Quick add", "Înregistrare rapidă");
-    const onError = (e: unknown) => toast({ message: errorMessage(e), tone: "error" });
-    if (entry) {
-      update.mutate({ entry, patch: { ...macros, name: label, meal } }, { onError });
-    } else {
-      add.mutate({ kind: "quick", id: crypto.randomUUID(), date, meal, name: label, macros }, { onError });
-      onAdded?.({ kcal: macros.kcal });
-      toast({ message: tr(`${label} agregado a ${mealLabel(meal)}`, `${label} added to ${mealLabel(meal)}`, `Ai adăugat ${label} la ${mealLabel(meal)}`) });
+    try {
+      if (entry) {
+        await update.mutateAsync({ entry, patch: { ...macros, name: label, meal } });
+      } else {
+        await add.mutateAsync({ kind: "quick", id: crypto.randomUUID(), date, meal, name: label, macros });
+        onAdded?.({ kcal: macros.kcal });
+        toast({ message: tr(`${label} agregado a ${mealLabel(meal)}`, `${label} added to ${mealLabel(meal)}`, `Ai adăugat ${label} la ${mealLabel(meal)}`) });
+      }
+      onDone();
+    } catch (error) {
+      toast({ message: errorMessage(error), tone: "error" });
     }
-    onDone();
   }
 
   return (
@@ -96,7 +101,7 @@ function QuickForm({
       className="space-y-4 pt-1"
       onSubmit={(e) => {
         e.preventDefault();
-        save();
+        void save();
       }}
     >
       <Field label={tr("Qué comiste", "What you ate", "Ce ai mâncat")} placeholder={tr("Carga rápida", "Quick add", "Înregistrare rapidă")} value={name} onChange={(e) => setName(e.target.value)} />
@@ -123,18 +128,23 @@ function QuickForm({
         {entry && (
           <Button
             variant="secondary"
+            disabled={saving || del.isPending}
             aria-label={tr("Borrar registro", "Delete entry", "Șterge înregistrarea")}
             className="px-4"
             onClick={() => {
-              del.mutate([entry]);
-              toast({ message: tr(`Borraste ${entry.name}`, `Deleted ${entry.name}`, `Ai șters ${entry.name}`), action: { label: tr("Deshacer", "Undo", "Anulează"), onClick: () => restore.mutate([entry]) } });
-              onDone();
+              del.mutate([entry], {
+                onSuccess: () => {
+                  toast({ message: tr(`Borraste ${entry.name}`, `Deleted ${entry.name}`, `Ai șters ${entry.name}`), action: { label: tr("Deshacer", "Undo", "Anulează"), onClick: () => restore.mutate([entry]) } });
+                  onDone();
+                },
+                onError: (error) => toast({ message: errorMessage(error), tone: "error" }),
+              });
             }}
           >
             <Trash size={20} />
           </Button>
         )}
-        <Button type="submit" disabled={!canSave} className="flex-1">
+        <Button type="submit" disabled={!canSave || del.isPending} loading={saving} className="flex-1">
           {entry ? tr("Guardar", "Save", "Salvează") : tr(`Agregar a ${mealLabel(meal)}`, `Add to ${mealLabel(meal)}`, `Adaugă la ${mealLabel(meal)}`)}
         </Button>
       </div>

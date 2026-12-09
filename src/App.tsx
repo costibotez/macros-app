@@ -1,10 +1,11 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { ChartPie, Plus, Scale, Settings, UtensilsCrossed } from "lucide-react";
-import { Fragment, type ReactNode, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
+import { Fragment, type ReactNode, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { flushSync } from "react-dom";
 import { type AroundNavHandler, Link, Redirect, Route, Router, Switch, useLocation } from "wouter";
 import { isValidTimeZone } from "../shared/dates";
 import { isLang } from "../shared/i18n";
+import { OfflineStatus } from "./components/OfflineStatus";
 import { ToastProvider } from "./components/Toast";
 import { Button, Spinner } from "./components/ui";
 import { errorMessage, isUnauthorized } from "./lib/api";
@@ -21,13 +22,17 @@ import { SummaryScreen } from "./screens/SummaryScreen";
 import { WeightScreen } from "./screens/WeightScreen";
 import { setSessionFlag } from "./lib/sessionFlag";
 import { useDesktop } from "./lib/useDesktop";
+import { useOnline } from "./lib/offline";
 
 export function App() {
   const me = useMeQuery();
+  const online = useOnline();
   const qc = useQueryClient();
   const lang = useLang();
   // Nombres conocidos (alimentos de la base, objetivos iniciales) en el idioma elegido.
   const names = useSyncExternalStore(subscribeNames, namesVersion);
+  // Refresh localized names without remounting a sheet opened from a home-screen shortcut.
+  const session = useMemo(() => me.data && { ...me.data }, [me.data, names]);
   useEffect(() => {
     void loadGenericFoods().catch(() => {});
   }, []);
@@ -45,12 +50,24 @@ export function App() {
   const loggedOut = me.isError && isUnauthorized(me.error);
   const loggedIn = !loggedOut && me.data != null;
   useEffect(() => {
-    if (loggedOut) setSessionFlag(false);
+    if (loggedOut) {
+      setSessionFlag(false);
+      qc.removeQueries({ predicate: (query) => query.queryKey[0] !== keys.me[0] });
+    }
     else if (loggedIn) setSessionFlag(true);
-  }, [loggedIn, loggedOut]);
+  }, [loggedIn, loggedOut, qc]);
 
   if (me.isError && isUnauthorized(me.error)) return <AuthScreen />;
-  if (!me.data) {
+  if (!session) {
+    if (!online) return (
+      <p role="status" className="grid min-h-dvh place-items-center p-6 text-center text-ink-2">
+        {tr(
+          "Conectate e iniciá sesión para usar Macros en este dispositivo.",
+          "Connect to the internet and sign in to use Macros on this device.",
+          "Conectează-te la internet și autentifică-te ca să folosești Macros pe acest dispozitiv.",
+        )}
+      </p>
+    );
     if (me.isError)
       return (
         <div className="grid min-h-dvh place-items-center p-6 text-center">
@@ -69,8 +86,8 @@ export function App() {
 
   // Al cambiar de idioma se vuelve a montar todo, así ningún texto queda viejo.
   return (
-    <Fragment key={`${lang}-${names}`}>
-      <SessionProvider me={me.data}>
+    <Fragment key={`${session.user.id}-${lang}`}>
+      <SessionProvider me={session}>
         <ToastProvider>
           <Router aroundNav={aroundNav}>
             <TimezoneSync />
@@ -78,11 +95,11 @@ export function App() {
               // Computadora: menú fijo a la izquierda y contenido ancho.
               <div className="min-h-dvh pl-64">
                 <Sidebar />
-                <main className="mx-auto max-w-5xl px-4 pb-12">{routes}</main>
+                <main className="mx-auto max-w-5xl px-4 pb-12"><OfflineStatus />{routes}</main>
               </div>
             ) : (
               <div className="mx-auto min-h-dvh max-w-lg">
-                <main className="pb-[calc(var(--dock-gap)+var(--dock-h)+2rem)]">{routes}</main>
+                <main className="pb-[calc(var(--dock-gap)+var(--dock-h)+2rem)]"><OfflineStatus />{routes}</main>
                 <Dock />
               </div>
             )}
@@ -138,16 +155,17 @@ const aroundNav: AroundNavHandler = (navigate, to, options) => {
 /** Si el teléfono cambia de zona horaria (viaje), se actualiza sola. */
 function TimezoneSync() {
   const { settings } = useSession();
+  const online = useOnline();
   const update = useUpdateSettings();
   const done = useRef(false);
   useEffect(() => {
-    if (done.current) return;
+    if (!online || done.current) return;
     const device = Intl.DateTimeFormat().resolvedOptions().timeZone;
     if (device && device !== settings.timezone && isValidTimeZone(device)) {
       done.current = true;
       update.mutate({ timezone: device });
     }
-  }, [settings.timezone, update]);
+  }, [online, settings.timezone, update]);
   return null;
 }
 
