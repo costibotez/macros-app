@@ -1,12 +1,11 @@
-// Consultas y mutaciones (TanStack Query). Las cargas de comida son optimistas:
-// se ven al instante y se confirman con el servidor por detrás.
+// Consultas y mutaciones (TanStack Query). Las cargas sin conexión se
+// superponen a la copia del servidor hasta que se sincronizan.
 
 import { type QueryClient, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type {
   DailyCheck,
   DayResponse,
   EntryDTO,
-  EntryUnit,
   FoodDraft,
   FoodDTO,
   GoalProfileDTO,
@@ -16,11 +15,15 @@ import type {
   SettingsDTO,
   WeightDTO,
 } from "../../shared/api";
-import type { ISODate } from "../../shared/dates";
-import { type Macros, type Meal, macrosFor, type QuantityUnit, roundMacros } from "../../shared/nutrition";
-import { api } from "./api";
+import { eachDay, type ISODate } from "../../shared/dates";
+import { type Macros, type Meal, macrosFor, type QuantityUnit, roundMacros, scaleMacros } from "../../shared/nutrition";
+import { api, ApiError, isTemporaryError } from "./api";
+import { persistConfirmedData } from "./cache";
 import { localName } from "./dataNames";
 import { getLang, setLang } from "./i18n";
+import { type OfflineEffect, useOnline, usePendingWrites, writeOrQueue } from "./offline";
+import { adjustDayTotals, affectedDays, applyDayEffect, applyFoodEffect, applyWeightEffect, blankDay, dayTotals, syncEffect } from "./offlineData";
+import { useSession } from "./session";
 
 export const keys = {
   me: ["me"] as const,
@@ -31,14 +34,90 @@ export const keys = {
   weights: ["weights"] as const,
 };
 
+// A confirmed write may be the only detail we have for a day. Keep the cached summary too.
+type LocalDay = DayResponse & { partial?: true };
+
+/** Confirmed writes go into the server cache. Pending writes stay in the separate queue. */
+export async function applyConfirmedWrite(qc: QueryClient, accountId: string, effect: OfflineEffect, result: unknown) {
+  const confirmed = syncEffect(effect, result);
+  const dates = [...affectedDays([{ effect: confirmed }])];
+  const targetKeys = offlineQueryKeys(confirmed);
+  await Promise.all(targetKeys.map((queryKey) => qc.cancelQueries({ queryKey })));
+  const me = qc.getQueryData<MeResponse>(keys.me);
+  if (me?.user.id !== accountId) return;
+  if (confirmed.kind === "food" || confirmed.kind === "entry") {
+    qc.setQueryData<readonly FoodDTO[]>(keys.foods, (foods) => {
+      if (!foods && confirmed.kind !== "food") return undefined;
+      return applyFoodEffect(foods ?? [], confirmed);
+    });
+  }
+  if (confirmed.kind === "weight") {
+    qc.setQueryData<readonly WeightDTO[]>(keys.weights, (weights) => applyWeightEffect(weights ?? [], confirmed));
+  }
+  for (const date of dates) {
+    const current = qc.getQueryData<LocalDay>(keys.day(date));
+    const day = qc.setQueryData<LocalDay>(keys.day(date), (current) => {
+      if (!current && confirmed.kind === "entry" && !confirmed.value) return undefined;
+      return applyDayEffect<LocalDay>(current ?? { ...blankDay(date, me), partial: true }, confirmed);
+    });
+    if (confirmed.kind === "entry") {
+      const id = confirmed.value?.id ?? confirmed.previous?.id;
+      const before = current?.entries.find((entry) => entry.id === id) ?? confirmed.previous;
+      const after = confirmed.value;
+      qc.setQueriesData<RangeResponse>({ queryKey: ["range"] }, (range) => range && ({
+        days: range.days.map((summary) => {
+          if (summary.date !== date) return summary;
+          if (day && !day.partial) return { ...dayTotals(day), goal: summary.goal };
+          return adjustDayTotals(summary, before?.date === date ? [before] : [], after?.date === date ? [after] : []);
+        }),
+      }));
+    }
+  }
+}
+
+function useLogWriter() {
+  const qc = useQueryClient();
+  const { user } = useSession();
+  return async <T,>(request: Parameters<typeof writeOrQueue<T>>[1], localValue: T): Promise<T> => {
+    const result = await writeOrQueue(user.id, request, localValue);
+    if (!result.queued) {
+      await applyConfirmedWrite(qc, user.id, request.effect, result.value);
+      persistConfirmedData();
+      refreshOfflineQueries(qc, request.effect);
+    }
+    return result.value;
+  };
+}
+
+function offlineQueryKeys(effect: OfflineEffect) {
+  if (effect.kind === "food") return [keys.foods];
+  if (effect.kind === "weight") return [keys.weights];
+  const dates = [...affectedDays([{ effect }])].map(keys.day);
+  return effect.kind === "entry" ? [...dates, ["range"], keys.foods] : dates;
+}
+
+export function refreshOfflineQueries(qc: QueryClient, effect: OfflineEffect) {
+  for (const queryKey of offlineQueryKeys(effect)) {
+    void qc.invalidateQueries({ queryKey });
+  }
+}
+
 // ---------------------------------------------------------------------------
 // Lecturas
 // ---------------------------------------------------------------------------
 
 export function useMeQuery() {
+  const qc = useQueryClient();
   return useQuery({
     queryKey: keys.me,
-    queryFn: ({ signal }) => api.get<MeResponse>("/me", signal),
+    queryFn: async ({ signal }) => {
+      const me = await api.get<MeResponse>("/me", signal);
+      const previous = qc.getQueryData<MeResponse>(keys.me);
+      if (previous && previous.user.id !== me.user.id) {
+        qc.removeQueries({ predicate: (query) => query.queryKey[0] !== keys.me[0] });
+      }
+      return me;
+    },
     refetchOnMount: "always",
     select: (me) => ({ ...me, goalProfiles: me.goalProfiles.map((g) => ({ ...g, name: localName(g.name) })) }),
     staleTime: 60_000,
@@ -47,7 +126,10 @@ export function useMeQuery() {
 }
 
 export function useDay(date: ISODate) {
-  return useQuery({
+  const me = useSession();
+  const online = useOnline();
+  const writes = usePendingWrites(me.user.id);
+  const query = useQuery({
     queryKey: keys.day(date),
     queryFn: ({ signal }) => api.get<DayResponse>(`/days/${date}`, signal),
     select: (day) => ({
@@ -56,43 +138,97 @@ export function useDay(date: ISODate) {
       goal: { ...day.goal, profileName: localName(day.goal.profileName) },
     }),
   });
+  const fallback = !online || isTemporaryError(query.error) || affectedDays(writes).has(date);
+  const base = query.data ?? (fallback ? blankDay(date, me) : undefined);
+  const day = base && writes.reduce((value, write) => applyDayEffect(value, write.effect), base);
+  const data = day && day !== query.data
+    ? { ...day, entries: day.entries.map((entry) => ({ ...entry, name: localName(entry.name) })) }
+    : day;
+  return { ...query, data, isPending: query.isPending && !data };
 }
 
 export function useRange(from: ISODate, to: ISODate, enabled = true) {
-  return useQuery({
+  const qc = useQueryClient();
+  const me = useSession();
+  const online = useOnline();
+  const writes = usePendingWrites(me.user.id);
+  const query = useQuery({
     queryKey: keys.range(from, to),
     queryFn: ({ signal }) => api.get<RangeResponse>(`/days?from=${from}&to=${to}`, signal),
     select: (r) => ({ days: r.days.map((d) => ({ ...d, goal: { ...d.goal, profileName: localName(d.goal.profileName) } })) }),
     enabled,
   });
+  const dates = affectedDays(writes);
+  if (!enabled || (online && !isTemporaryError(query.error) && dates.size === 0)) return query;
+  const base = query.data?.days ?? eachDay(from, to).map((date) => dayTotals(qc.getQueryData(keys.day(date)) ?? blankDay(date, me)));
+  // Keep the original state per id for dates only available as a cached summary.
+  const originals = new Map<string, EntryDTO | null>();
+  for (const { effect } of writes) {
+    if (effect.kind !== "entry") continue;
+    const id = effect.value?.id ?? effect.previous?.id;
+    if (id && !originals.has(id)) originals.set(id, effect.previous);
+  }
+  const days = base.map((day) => {
+    if (!dates.has(day.date)) return day;
+    const detail = qc.getQueryData<LocalDay>(keys.day(day.date));
+    const complete = detail && !detail.partial ? detail : undefined;
+    const local = writes.reduce((value, write) => applyDayEffect(value, write.effect), complete ?? blankDay(day.date, me));
+    if (complete) return { ...dayTotals(local), goal: day.goal };
+    // If only a summary was cached, adjust its totals by the first and final state of each changed entry.
+    const before = [...originals.values()].filter((entry): entry is EntryDTO => entry?.date === day.date);
+    return adjustDayTotals(day, before, local.entries);
+  });
+  return { ...query, data: { days }, isPending: false };
 }
 
 export function useFoods() {
-  return useQuery({
+  const { user } = useSession();
+  const online = useOnline();
+  const writes = usePendingWrites(user.id);
+  const query = useQuery({
     queryKey: keys.foods,
     queryFn: ({ signal }) => api.get<FoodDTO[]>("/foods", signal),
     select: (foods) =>
       foods.map((f) => ({ ...f, name: localName(f.name), servingLabel: f.servingLabel && localName(f.servingLabel) })),
     staleTime: 5 * 60_000,
   });
+  if (online && !isTemporaryError(query.error) && !query.data && writes.length === 0) return query;
+  const base = query.data ?? [];
+  const foods = writes.reduce<readonly FoodDTO[]>((list, write) => applyFoodEffect(list, write.effect), base);
+  const data = foods === base ? base : foods.map((food) => ({
+    ...food,
+    name: localName(food.name),
+    servingLabel: food.servingLabel && localName(food.servingLabel),
+  }));
+  return { ...query, data, isPending: false };
 }
 
 export function useTemplates() {
-  return useQuery({
+  const online = useOnline();
+  const query = useQuery({
     queryKey: keys.templates,
     queryFn: ({ signal }) => api.get<MealTemplateDTO[]>("/templates", signal),
     select: (list) =>
       list.map((t) => ({ ...t, name: localName(t.name), items: t.items.map((i) => ({ ...i, name: localName(i.name) })) })),
     staleTime: 5 * 60_000,
   });
+  return online ? query : { ...query, data: query.data ?? [], isPending: false };
 }
 
 export function useWeights() {
-  return useQuery({
+  const { user } = useSession();
+  const online = useOnline();
+  const writes = usePendingWrites(user.id);
+  const query = useQuery({
     queryKey: keys.weights,
     queryFn: ({ signal }) => api.get<WeightDTO[]>("/weights", signal),
     select: (list) => list.map((w) => (w.note ? { ...w, note: localName(w.note) } : w)),
   });
+  if (online && !isTemporaryError(query.error) && !query.data && !writes.some(({ effect }) => effect.kind === "weight")) return query;
+  const base = query.data ?? [];
+  const weights = writes.reduce<readonly WeightDTO[]>((list, write) => applyWeightEffect(list, write.effect), base);
+  const data = weights === base ? base : weights.map((weight) => weight.note ? { ...weight, note: localName(weight.note) } : weight);
+  return { ...query, data, isPending: false };
 }
 
 // ---------------------------------------------------------------------------
@@ -147,36 +283,12 @@ function refreshDays(qc: QueryClient, ...dates: ISODate[]) {
 }
 
 export function useAddEntry() {
-  const qc = useQueryClient();
+  const write = useLogWriter();
   return useMutation({
-    mutationFn: (input: NewEntry) => api.post<EntryDTO>("/entries", toRequest(input)),
-    onMutate: async (input) => {
-      await qc.cancelQueries({ queryKey: keys.day(input.date) });
-      const prev = patchDay(qc, input.date, (entries) => [...entries, optimisticEntry(input)]);
-      if (input.kind === "food") {
-        // Recordar la última cantidad sin esperar al servidor.
-        qc.setQueryData<FoodDTO[]>(keys.foods, (foods) =>
-          foods?.map((f) =>
-            f.id === input.food.id
-              ? {
-                  ...f,
-                  useCount: f.useCount + 1,
-                  lastUsedAt: Date.now(),
-                  defaultQuantity: input.quantity,
-                  defaultUnit: input.unit,
-                }
-              : f,
-          ),
-        );
-      }
-      return { prev };
-    },
-    onError: (_error, input, ctx) => {
-      if (ctx?.prev) qc.setQueryData(keys.day(input.date), ctx.prev);
-    },
-    onSettled: (_data, _error, input) => {
-      refreshDays(qc, input.date);
-      if (input.kind === "food") void qc.invalidateQueries({ queryKey: keys.foods });
+    retry: false,
+    mutationFn: (input: NewEntry) => {
+      const value = optimisticEntry(input);
+      return write({ method: "POST", path: "/entries", body: toRequest(input), effect: { kind: "entry", previous: null, value } }, value);
     },
   });
 }
@@ -194,88 +306,72 @@ export interface EntryPatch {
 }
 
 export function useUpdateEntry() {
-  const qc = useQueryClient();
+  const write = useLogWriter();
   return useMutation({
-    mutationFn: ({ entry, patch }: { entry: EntryDTO; patch: EntryPatch; food?: FoodDTO }) =>
-      api.patch<EntryDTO>(`/entries/${entry.id}`, patch),
-    onMutate: async ({ entry, patch, food }) => {
-      await qc.cancelQueries({ queryKey: keys.day(entry.date) });
-      const prev = patchDay(qc, entry.date, (entries) =>
-        entries
-          .map((e) => {
-            if (e.id !== entry.id) return e;
-            const next: EntryDTO = { ...e, ...patch, unit: (patch.unit ?? e.unit) as EntryUnit };
-            if (food && patch.quantity != null && next.unit !== "quick") {
-              const m = macrosFor(food, next.quantity, next.unit);
-              if (m) Object.assign(next, roundMacros(m));
-            }
-            return next;
-          })
-          .filter((e) => e.date === entry.date),
-      );
-      return { prev };
+    retry: false,
+    mutationFn: ({ entry, patch, food }: { entry: EntryDTO; patch: EntryPatch; food?: FoodDTO }) => {
+      const value: EntryDTO = { ...entry, ...patch };
+      if (value.unit !== "quick" && (patch.quantity != null || patch.unit)) {
+        const macros = (food && macrosFor(food, value.quantity, value.unit)) ?? scaleMacros(entry, value.quantity / entry.quantity);
+        Object.assign(value, roundMacros(macros));
+      }
+      return write({
+        method: "PATCH", path: `/entries/${entry.id}`, body: patch,
+        effect: { kind: "entry", previous: entry, value },
+      }, value);
     },
-    onError: (_error, { entry }, ctx) => {
-      if (ctx?.prev) qc.setQueryData(keys.day(entry.date), ctx.prev);
-    },
-    onSettled: (_data, _error, { entry, patch }) => refreshDays(qc, entry.date, ...(patch.date ? [patch.date] : [])),
   });
 }
 
 export function useDeleteEntries() {
-  const qc = useQueryClient();
+  const write = useLogWriter();
   return useMutation({
+    retry: false,
     mutationFn: async (entries: EntryDTO[]) => {
-      await Promise.all(entries.map((e) => api.delete(`/entries/${e.id}`)));
-    },
-    onMutate: async (entries) => {
-      const ids = new Set(entries.map((e) => e.id));
-      const dates = [...new Set(entries.map((e) => e.date))];
-      const prevs = new Map<ISODate, DayResponse | undefined>();
-      for (const date of dates) {
-        await qc.cancelQueries({ queryKey: keys.day(date) });
-        prevs.set(
-          date,
-          patchDay(qc, date, (list) => list.filter((e) => !ids.has(e.id))),
-        );
+      for (const previous of entries) {
+        await write({
+          method: "DELETE", path: `/entries/${previous.id}`,
+          effect: { kind: "entry", previous, value: null },
+        }, undefined);
       }
-      return { prevs };
     },
-    onError: (_error, _entries, ctx) => {
-      for (const [date, prev] of ctx?.prevs ?? []) if (prev) qc.setQueryData(keys.day(date), prev);
-    },
-    onSettled: (_data, _error, entries) => refreshDays(qc, ...new Set(entries.map((e) => e.date))),
   });
 }
 
 /** Vuelve a cargar registros borrados (para "Deshacer"). */
 export function useRestoreEntries() {
-  const qc = useQueryClient();
+  const write = useLogWriter();
   return useMutation({
+    retry: false,
     mutationFn: async (entries: EntryDTO[]) => {
-      for (const e of entries) {
-        const base = { id: crypto.randomUUID(), date: e.date, meal: e.meal };
-        const quick = {
-          ...base,
-          kind: "quick",
-          name: e.name,
-          kcal: e.kcal,
-          proteinG: e.proteinG,
-          fatG: e.fatG,
-          carbsG: e.carbsG,
-        };
-        if (e.foodId && e.unit !== "quick") {
-          // Si el alimento ya no existe, se restaura como carga rápida con los mismos valores.
-          await api
-            .post("/entries", { ...base, kind: "food", foodId: e.foodId, quantity: e.quantity, unit: e.unit })
-            .catch(() => api.post("/entries", quick));
-        } else {
-          await api.post("/entries", quick);
+      for (const entry of entries) {
+        const base = { id: crypto.randomUUID(), date: entry.date, meal: entry.meal };
+        const quick = { ...base, kind: "quick", name: entry.name, ...pickMacros(entry) };
+        const value = { ...entry, ...base, createdAt: Date.now() };
+        if (entry.foodId && entry.unit !== "quick") {
+          try {
+            await write({
+              method: "POST", path: "/entries",
+              body: { ...base, kind: "food", foodId: entry.foodId, quantity: entry.quantity, unit: entry.unit },
+              effect: { kind: "entry", previous: null, value },
+            }, value);
+            continue;
+          } catch (error) {
+            if (!(error instanceof ApiError && error.status === 404)) throw error;
+          }
         }
+        const restored: EntryDTO = { ...value, foodId: null, brand: null, unit: "quick", quantity: 1 };
+        await write({
+          method: "POST", path: "/entries", body: quick,
+          effect: { kind: "entry", previous: null, value: restored },
+        }, restored);
       }
     },
-    onSettled: (_d, _e, entries) => refreshDays(qc, ...new Set(entries.map((e) => e.date))),
   });
+}
+
+function pickMacros({ kcal, proteinG, fatG, carbsG }: Macros): Macros {
+  return { kcal, proteinG, fatG, carbsG };
 }
 
 export function useCopyDay() {
@@ -375,40 +471,51 @@ export interface FoodInput {
 }
 
 export function useSaveFood() {
+  const write = useLogWriter();
   const qc = useQueryClient();
+  const { user } = useSession();
+  const writes = usePendingWrites(user.id);
   return useMutation({
-    mutationFn: ({ id, input }: { id?: string; input: FoodInput }) =>
-      id ? api.patch<FoodDTO>(`/foods/${id}`, input) : api.post<FoodDTO>("/foods", input),
-    onSuccess: (food) => {
-      qc.setQueryData<FoodDTO[]>(keys.foods, (foods) =>
-        foods ? [food, ...foods.filter((f) => f.id !== food.id)] : [food],
-      );
-      void qc.invalidateQueries({ queryKey: keys.foods });
+    retry: false,
+    mutationFn: ({ id, input }: { id?: string; input: FoodInput }) => {
+      const foodId = id ?? crypto.randomUUID();
+      const foods = writes.reduce<readonly FoodDTO[]>((list, item) => applyFoodEffect(list, item.effect), qc.getQueryData(keys.foods) ?? []);
+      const previous = foods.find((item) => item.id === foodId);
+      const value: FoodDTO = {
+        id: foodId, defaultQuantity: null, defaultUnit: null, useCount: 0, lastUsedAt: null,
+        ...previous, ...input,
+      };
+      return write({
+        method: id ? "PATCH" : "POST", path: id ? `/foods/${id}` : "/foods",
+        body: id ? input : { ...input, id: foodId },
+        effect: { kind: "food", id: foodId, value },
+      }, value);
     },
   });
 }
 
 export function useToggleFavorite() {
-  const qc = useQueryClient();
+  const write = useLogWriter();
   return useMutation({
-    mutationFn: (food: FoodDTO) => api.patch<FoodDTO>(`/foods/${food.id}`, { favorite: !food.favorite }),
-    onMutate: (food) => {
-      qc.setQueryData<FoodDTO[]>(keys.foods, (foods) =>
-        foods?.map((f) => (f.id === food.id ? { ...f, favorite: !food.favorite } : f)),
-      );
+    retry: false,
+    mutationFn: (food: FoodDTO) => {
+      const favorite = !food.favorite;
+      const value = { ...food, favorite };
+      return write({
+        method: "PATCH", path: `/foods/${food.id}`, body: { favorite },
+        effect: { kind: "food", id: food.id, value },
+      }, value);
     },
-    onSettled: () => qc.invalidateQueries({ queryKey: keys.foods }),
   });
 }
 
 export function useArchiveFood() {
-  const qc = useQueryClient();
+  const write = useLogWriter();
   return useMutation({
-    mutationFn: (id: string) => api.delete(`/foods/${id}`),
-    onMutate: (id) => {
-      qc.setQueryData<FoodDTO[]>(keys.foods, (foods) => foods?.filter((f) => f.id !== id));
-    },
-    onSettled: () => qc.invalidateQueries({ queryKey: keys.foods }),
+    retry: false,
+    mutationFn: (id: string) => write({
+      method: "DELETE", path: `/foods/${id}`, effect: { kind: "food", id, value: null },
+    }, undefined),
   });
 }
 
@@ -417,27 +524,26 @@ export function useArchiveFood() {
 // ---------------------------------------------------------------------------
 
 export function useSaveWeight() {
-  const qc = useQueryClient();
+  const write = useLogWriter();
   return useMutation({
-    mutationFn: ({ date, weightKg, note }: { date: ISODate; weightKg: number; note: string | null }) =>
-      api.put<WeightDTO>(`/weights/${date}`, { weightKg, note }),
-    onSuccess: (saved) => {
-      qc.setQueryData<WeightDTO[]>(keys.weights, (list) =>
-        [...(list ?? []).filter((w) => w.date !== saved.date), saved].sort((a, b) => a.date.localeCompare(b.date)),
-      );
+    retry: false,
+    mutationFn: ({ date, weightKg, note }: { date: ISODate; weightKg: number; note: string | null }) => {
+      const value: WeightDTO = { id: date, date, weightKg, note };
+      return write({
+        method: "PUT", path: `/weights/${date}`, body: { weightKg, note },
+        effect: { kind: "weight", date, value },
+      }, value);
     },
-    onSettled: () => qc.invalidateQueries({ queryKey: keys.weights }),
   });
 }
 
 export function useDeleteWeight() {
-  const qc = useQueryClient();
+  const write = useLogWriter();
   return useMutation({
-    mutationFn: (date: ISODate) => api.delete(`/weights/${date}`),
-    onMutate: (date) => {
-      qc.setQueryData<WeightDTO[]>(keys.weights, (list) => list?.filter((w) => w.date !== date));
-    },
-    onSettled: () => qc.invalidateQueries({ queryKey: keys.weights }),
+    retry: false,
+    mutationFn: (date: ISODate) => write({
+      method: "DELETE", path: `/weights/${date}`, effect: { kind: "weight", date, value: null },
+    }, undefined),
   });
 }
 
@@ -504,23 +610,13 @@ export function useDeleteGoal() {
 
 /** Marca o desmarca un check diario (creatina…). Optimista: el tilde cambia al instante. */
 export function useSetCheck() {
-  const qc = useQueryClient();
+  const write = useLogWriter();
   return useMutation({
+    retry: false,
     mutationFn: ({ date, key, done }: { date: ISODate; key: DailyCheck; done: boolean }) =>
-      api.put(`/days/${date}/checks/${key}`, { done }),
-    onMutate: async ({ date, key, done }) => {
-      await qc.cancelQueries({ queryKey: keys.day(date) });
-      const previous = qc.getQueryData<DayResponse>(keys.day(date));
-      qc.setQueryData<DayResponse>(keys.day(date), (day) => {
-        if (!day) return day;
-        const rest = (day.checks ?? []).filter((k) => k !== key);
-        return { ...day, checks: done ? [...rest, key] : rest };
-      });
-      return { previous };
-    },
-    onError: (_e, { date }, ctx) => {
-      if (ctx?.previous) qc.setQueryData(keys.day(date), ctx.previous);
-    },
-    onSettled: (_d, _e, { date }) => qc.invalidateQueries({ queryKey: keys.day(date) }),
+      write({
+        method: "PUT", path: `/days/${date}/checks/${key}`, body: { done },
+        effect: { kind: "check", date, key, done },
+      }, undefined),
   });
 }

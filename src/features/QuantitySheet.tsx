@@ -138,39 +138,40 @@ function QuantityForm({
     setUnit(next);
   }
 
-  function save() {
-    if (!valid || !macros) return;
-    if (entry) {
-      const patch: { quantity?: number; unit?: QuantityUnit; meal?: Meal } = {};
-      if (quantity !== entry.quantity || unit !== entry.unit) Object.assign(patch, { quantity, unit });
-      if (meal !== entry.meal) patch.meal = meal;
-      if (Object.keys(patch).length > 0) {
-        updateEntry.mutate(
-          { entry, patch, food: food ?? undefined },
-          { onError: (e) => toast({ message: errorMessage(e), tone: "error" }) },
-        );
+  const saving = addEntry.isPending || updateEntry.isPending;
+  const onError = (error: unknown) => toast({ message: errorMessage(error), tone: "error" });
+
+  async function save() {
+    if (!valid || !macros || saving || deleteEntries.isPending) return;
+    try {
+      if (entry) {
+        const patch: { quantity?: number; unit?: QuantityUnit; meal?: Meal } = {};
+        if (quantity !== entry.quantity || unit !== entry.unit) Object.assign(patch, { quantity, unit });
+        if (meal !== entry.meal) patch.meal = meal;
+        if (Object.keys(patch).length > 0) await updateEntry.mutateAsync({ entry, patch, food: food ?? undefined });
+      } else if (food) {
+        await addEntry.mutateAsync({ kind: "food", id: crypto.randomUUID(), date, meal, food, quantity, unit });
+        onAdded?.({ kcal: macros.kcal });
+        toast({ message: tr(`${food.name} agregado a ${mealLabel(meal)}`, `${food.name} added to ${mealLabel(meal)}`, `Ai adăugat ${food.name} la ${mealLabel(meal)}`) });
       }
       onDone();
-      return;
+    } catch (error) {
+      onError(error);
     }
-    if (!food) return;
-    addEntry.mutate(
-      { kind: "food", id: crypto.randomUUID(), date, meal, food, quantity, unit },
-      { onError: (e) => toast({ message: errorMessage(e), tone: "error" }) },
-    );
-    onAdded?.({ kcal: macros.kcal });
-    toast({ message: tr(`${food.name} agregado a ${mealLabel(meal)}`, `${food.name} added to ${mealLabel(meal)}`, `Ai adăugat ${food.name} la ${mealLabel(meal)}`) });
-    onDone();
   }
 
   function remove() {
     if (!entry) return;
-    deleteEntries.mutate([entry], { onError: (e) => toast({ message: errorMessage(e), tone: "error" }) });
-    toast({
-      message: tr(`Borraste ${entry.name}`, `Deleted ${entry.name}`, `Ai șters ${entry.name}`),
-      action: { label: tr("Deshacer", "Undo", "Anulează"), onClick: () => restore.mutate([entry]) },
+    deleteEntries.mutate([entry], {
+      onSuccess: () => {
+        toast({
+          message: tr(`Borraste ${entry.name}`, `Deleted ${entry.name}`, `Ai șters ${entry.name}`),
+          action: { label: tr("Deshacer", "Undo", "Anulează"), onClick: () => restore.mutate([entry], { onError }) },
+        });
+        onDone();
+      },
+      onError,
     });
-    onDone();
   }
 
   const chips = unit === "g" ? GRAM_CHIPS : SERVING_CHIPS;
@@ -180,7 +181,7 @@ function QuantityForm({
       className="space-y-5 pt-1"
       onSubmit={(e) => {
         e.preventDefault();
-        save();
+        void save();
       }}
     >
       {food?.brand && <p className="-mt-2 text-sm text-ink-2">{food.brand}</p>}
@@ -239,11 +240,11 @@ function QuantityForm({
 
       <div className="flex gap-2 pt-1">
         {entry && (
-          <Button variant="secondary" onClick={remove} aria-label={tr("Borrar registro", "Delete entry", "Șterge înregistrarea")} className="px-4">
+          <Button variant="secondary" disabled={saving || deleteEntries.isPending} onClick={remove} aria-label={tr("Borrar registro", "Delete entry", "Șterge înregistrarea")} className="px-4">
             <Trash size={20} />
           </Button>
         )}
-        <Button type="submit" disabled={!valid} className="flex-1">
+        <Button type="submit" disabled={!valid || deleteEntries.isPending} loading={saving} className="flex-1">
           {entry ? tr("Guardar", "Save", "Salvează") : tr(`Agregar a ${mealLabel(meal)}`, `Add to ${mealLabel(meal)}`, `Adaugă la ${mealLabel(meal)}`)}
         </Button>
       </div>

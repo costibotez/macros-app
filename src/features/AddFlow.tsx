@@ -34,6 +34,7 @@ import { ScannerSheet } from "./Scanner";
 import { searchName } from "../lib/dataNames";
 import { getLang, locale, mealLabel, tr } from "../lib/i18n";
 import { useLabelScanAvailable } from "../lib/aiKey";
+import { useOnline } from "../lib/offline";
 
 type Sub =
   | { kind: "quantity"; food: FoodDTO }
@@ -84,6 +85,7 @@ export function AddFlow({
 }) {
   const toast = useToast();
   const labelScanEnabled = useLabelScanAvailable();
+  const online = useOnline();
   const foods = useFoods();
   const templates = useTemplates();
   const addEntry = useAddEntry();
@@ -183,25 +185,25 @@ export function AddFlow({
     if (food) quickAdd(food, genericDefault(generic));
   }
 
-  function quickAdd(food: FoodDTO, amount?: { quantity: number; unit: QuantityUnit }) {
+  async function quickAdd(food: FoodDTO, amount?: { quantity: number; unit: QuantityUnit }) {
     const { quantity, unit } = amount ?? lastQuantity(food);
     const kcal = macrosFor(food, quantity, unit)?.kcal ?? 0;
-    const promise = addEntry.mutateAsync({ kind: "food", id: crypto.randomUUID(), date, meal, food, quantity, unit });
-    promise.catch((e) => {
-      bump(kcal, -1);
-      toast({ message: errorMessage(e), tone: "error" });
-    });
-    bump(kcal);
-    toast({
-      message: `${food.name} · ${fmtQuantity(quantity, unit, food.servingLabel)} → ${mealLabel(meal)}`,
-      action: {
-        label: tr("Deshacer", "Undo", "Anulează"),
-        onClick: () => {
-          bump(kcal, -1);
-          promise.then((entry) => deleteEntries.mutate([entry])).catch(() => {});
+    try {
+      const entry = await addEntry.mutateAsync({ kind: "food", id: crypto.randomUUID(), date, meal, food, quantity, unit });
+      bump(kcal);
+      toast({
+        message: `${food.name} · ${fmtQuantity(quantity, unit, food.servingLabel)} → ${mealLabel(meal)}`,
+        action: {
+          label: tr("Deshacer", "Undo", "Anulează"),
+          onClick: () => deleteEntries.mutate([entry], {
+            onSuccess: () => bump(kcal, -1),
+            onError: (error) => toast({ message: errorMessage(error), tone: "error" }),
+          }),
         },
-      },
-    });
+      });
+    } catch (error) {
+      toast({ message: errorMessage(error), tone: "error" });
+    }
   }
 
   function addTemplate(template: MealTemplateDTO) {
@@ -283,7 +285,7 @@ export function AddFlow({
               color="var(--accent-text)"
               icon={label.reading ? <LoaderCircle size={22} className="animate-spin" /> : <Camera size={22} />}
               label={tr("Etiqueta", "Label", "Etichetă")}
-              disabled={!labelScanEnabled || label.reading}
+              disabled={!online || !labelScanEnabled || label.reading}
               onClick={() => label.pick()}
             />
             <ActionTile
@@ -294,7 +296,12 @@ export function AddFlow({
             />
             <ActionTile color="var(--fat)" icon={<Zap size={22} />} label={tr("Rápida", "Quick", "Rapid")} onClick={() => setSub({ kind: "quick" })} />
           </div>
-          {!labelScanEnabled && (
+          {!online && <p className="text-xs text-ink-2">{tr(
+            "Para buscar en Open Food Facts o leer etiquetas, conectate a internet.",
+            "Connect to the internet to search Open Food Facts or read labels.",
+            "Conectează-te la internet pentru a căuta în Open Food Facts sau pentru a citi etichete.",
+          )}</p>}
+          {online && !labelScanEnabled && (
             <p className="text-xs text-ink-2">{tr("La lectura de etiquetas está apagada. Cargá tu API key en Ajustes para usarla.", "Label reading is off. Add your API key in Settings to use it.", "Citirea etichetelor este dezactivată. Adaugă cheia API în Setări pentru a o folosi.")}</p>
           )}
 
@@ -380,7 +387,7 @@ export function AddFlow({
                     )}
                   </EmptyState>
                 )}
-                {query.trim().length >= 2 && !isBarcodeQuery && (
+                {online && query.trim().length >= 2 && !isBarcodeQuery && (
                   <button
                     type="button"
                     onClick={() => setSub({ kind: "offSearch", query: query.trim() })}

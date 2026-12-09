@@ -118,27 +118,37 @@ export function MealsScreen() {
     );
   }
 
-  function deleteEntry(entry: EntryDTO) {
+  const showWriteError = (error: unknown) => toast({ message: errorMessage(error), tone: "error" });
+
+  async function deleteEntry(entry: EntryDTO) {
     haptic();
-    deleteEntries.mutate([entry], { onError: (e) => toast({ message: errorMessage(e), tone: "error" }) });
-    toast({
-      message: tr(`Borraste ${entry.name}`, `Deleted ${entry.name}`, `Ai șters ${entry.name}`),
-      action: { label: tr("Deshacer", "Undo", "Anulează"), onClick: () => restore.mutate([entry]) },
-    });
+    try {
+      await deleteEntries.mutateAsync([entry]);
+      toast({
+        message: tr(`Borraste ${entry.name}`, `Deleted ${entry.name}`, `Ai șters ${entry.name}`),
+        action: { label: tr("Deshacer", "Undo", "Anulează"), onClick: () => restore.mutate([entry], { onError: showWriteError }) },
+      });
+    } catch (error) {
+      showWriteError(error);
+    }
   }
 
-  function clearMeal(meal: Meal) {
+  async function clearMeal(meal: Meal) {
     const list = byMeal.get(meal) ?? [];
     if (list.length === 0) return;
-    deleteEntries.mutate(list, { onError: (e) => toast({ message: errorMessage(e), tone: "error" }) });
-    toast({
-      message: tr(
-        `Borraste ${mealLabel(meal).toLowerCase()} (${pluralize(list.length, "alimento", "alimentos")})`,
-        `Cleared ${mealLabel(meal).toLowerCase()} (${pluralize(list.length, "food", "foods")})`,
-        `Ai golit masa ${mealLabel(meal).toLowerCase()} (${pluralize(list.length, "aliment", "alimente")})`,
-      ),
-      action: { label: tr("Deshacer", "Undo", "Anulează"), onClick: () => restore.mutate(list) },
-    });
+    try {
+      await deleteEntries.mutateAsync(list);
+      toast({
+        message: tr(
+          `Borraste ${mealLabel(meal).toLowerCase()} (${pluralize(list.length, "alimento", "alimentos")})`,
+          `Cleared ${mealLabel(meal).toLowerCase()} (${pluralize(list.length, "food", "foods")})`,
+          `Ai golit masa ${mealLabel(meal).toLowerCase()} (${pluralize(list.length, "aliment", "alimente")})`,
+        ),
+        action: { label: tr("Deshacer", "Undo", "Anulează"), onClick: () => restore.mutate(list, { onError: showWriteError }) },
+      });
+    } catch (error) {
+      showWriteError(error);
+    }
   }
 
   return (
