@@ -384,18 +384,21 @@ export const CATALOG_PRODUCTS = [
     carbsG: 27.7,
     serving: { g: 250, es: "1 unidad", en: "1 wrap", ro: "1 lipie" },
   },
-  // Productos de 7-Eleven Tailandia. La foto identifica los productos, pero no permite leer los nutrientes.
+  // Productos de 7-Eleven Tailandia.
   {
-    // Estimación: 105 g de dumplings al vapor (FNDDS 2344192) y 15 g de salsa agridulce (2345856).
+    // Ingredientes de CP: https://www.cpknowwhatyoueat.com/product/59378013
+    // Estimación por paquete: 105 g de wontons (36% masa, 19% cebollino, 19% condimento,
+    // 18% cerdo, 8% grasa de cerdo) y 15 g de salsa. Los pesos de cada componente se estiman.
+    // Referencias USDA: SR28 18368, 11156, 10060 y 10004; FNDDS 2342917 y 2345856 para condimento y salsa.
     id: "cp-pork-chive-wontons",
     es: "Gyoza CP de cerdo y ciboulette (estimación)",
     en: "CP pork and chive wontons with dipping sauce (estimate)",
     ro: "Gyoza CP cu porc, arpagic și sos (estimare)",
     brand: "CP",
-    kcal: 118.1,
-    proteinG: 6.1,
-    fatG: 4,
-    carbsG: 14.5,
+    kcal: 198.72,
+    proteinG: 8.52,
+    fatG: 7.24,
+    carbsG: 24.56,
     serving: { g: 120, es: "1 paquete", en: "1 pack", ro: "1 pachet" },
     aliases: ["gyoza de la 7-eleven", "gyoza de la 7eleven", "7 eleven", "7‑eleven", "pork dumplings"],
   },
@@ -425,16 +428,18 @@ export const CATALOG_PRODUCTS = [
     aliases: ["ham cheese sandwich", "7Eleven", "7 Eleven", "7‑Eleven", "แฮมชีส"],
   },
   {
-    // Identificación provisional; se usa como referencia un pastelito de chocolate (FNDDS 2343353).
+    // Etiqueta EZY Sweet (8858867801153), por 75 g: 340 kcal, 4 g de proteína, 20 g de grasa y 36 g de carbohidratos.
     id: "7-eleven-chocolate-dessert",
-    es: "Postre de chocolate de 7-Eleven (estimación)",
-    en: "7-Eleven chocolate dessert (estimate)",
-    ro: "Desert de ciocolată de la 7-Eleven (estimare)",
-    kcal: 399,
-    proteinG: 3.6,
-    fatG: 15.9,
-    carbsG: 60.3,
-    aliases: ["7Eleven", "7 Eleven", "7‑Eleven", "chocolate cake"],
+    es: "Volcán de chocolate EZY Sweet",
+    en: "EZY Sweet Chocolate Lava Cake",
+    ro: "Prăjitură lava cu ciocolată EZY Sweet",
+    brand: "EZY Sweet",
+    kcal: 453.33,
+    proteinG: 5.33,
+    fatG: 26.67,
+    carbsG: 48,
+    serving: { g: 75, es: "1 unidad", en: "1 cake", ro: "1 prăjitură" },
+    aliases: ["7Eleven", "7-Eleven", "7 Eleven", "7‑Eleven", "chocolate cake", "chocolate dessert", "postre de chocolate", "desert de ciocolată"],
   },
 ];
 
